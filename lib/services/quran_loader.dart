@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter/foundation.dart' show compute;
 import 'dart:isolate';
 import '../models/surah.dart';
 
