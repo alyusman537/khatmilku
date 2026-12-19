@@ -9,12 +9,12 @@ part 'app_database.g.dart';
 
 class Bookmarks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get type => text().withLength(min: 1, max: 20)(); // 'AYAT' atau 'TERAKHIR_BACA'
-  IntColumn get surahId => integer()();
-  IntColumn get verseNumber => integer().nullable()();
+  IntColumn get surahNumber => integer()();
+  TextColumn get surahName => text()();
+  IntColumn get ayahNumber => integer()();
   IntColumn get page => integer()();
-  TextColumn get note => text().nullable()();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
 }
 
 class KhatamTargets extends Table {

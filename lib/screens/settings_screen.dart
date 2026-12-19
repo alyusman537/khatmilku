@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../services/settings_service.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = SettingsService.instance;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pengaturan'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.home),
+            tooltip: 'Home / Dashboard',
+            onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+          ),
+        ],
+      ),
+      body: AnimatedBuilder(
+        animation: settings,
+        builder: (context, _) {
+          final isDark = settings.themeMode == ThemeMode.dark;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // === TAMPILAN ===
+              const Text('Tampilan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Mode Gelap (Dark Mode)'),
+                      subtitle: Text(isDark ? 'Aktif - Dark' : 'Nonaktif - Light'),
+                      secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode, color: Colors.amber),
+                      value: isDark,
+                      onChanged: (v) => settings.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.palette),
+                      title: const Text('Tema'),
+                      trailing: SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
+                          ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+                        ],
+                        selected: {settings.themeMode},
+                        onSelectionChanged: (s) => settings.setThemeMode(s.first),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === QUR'AN: HIDE / UNHIDE ===
+              const Text('Al-Qur\'an', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Tampilkan Terjemahan'),
+                      subtitle: const Text('Terjemahan Indonesia'),
+                      secondary: const Icon(Icons.translate, color: Colors.green),
+                      value: settings.showTranslation,
+                      onChanged: (v) => settings.setShowTranslation(v),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('Tampilkan Transliterasi Latin'),
+                      subtitle: const Text('Teks latin - Bismillaahir...'),
+                      secondary: const Icon(Icons.text_fields, color: Colors.blue),
+                      value: settings.showLatin,
+                      onChanged: (v) => settings.setShowLatin(v),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === PILIH FONT ARAB - GOOGLE FONTS ===
+              const Text('Font Arab', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    RadioListTile<String>(
+                      title: Text(
+                        'Amiri Quran',
+                        style: GoogleFonts.amiriQuran(fontSize: 24, height: 1.4),
+                      ),
+                      subtitle: const Text('Klasik, mirip mushaf Uthmani'),
+                      value: 'Amiri Quran',
+                      groupValue: settings.arabicFont,
+                      onChanged: (v) => settings.setArabicFont(v!),
+                    ),
+                    const Divider(height: 1),
+                    RadioListTile<String>(
+                      title: Text(
+                        'Scheherazade New',
+                        style: GoogleFonts.scheherazadeNew(fontSize: 24, height: 1.4),
+                      ),
+                      subtitle: const Text('Bersih & modern, mudah dibaca'),
+                      value: 'Scheherazade New',
+                      groupValue: settings.arabicFont,
+                      onChanged: (v) => settings.setArabicFont(v!),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === UKURAN FONT ===
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Ukuran Font', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  TextButton.icon(
+                    onPressed: () => settings.resetFontSize(),
+                    icon: const Icon(Icons.restart_alt, size: 18),
+                    label: const Text('Reset'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      // ARAB
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Teks Arab (${settings.arabicFont})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Chip(label: Text('${settings.arabicFontSize.toInt()}')),
+                        ],
+                      ),
+                      Slider(
+                        value: settings.arabicFontSize,
+                        min: 18,
+                        max: 40,
+                        divisions: 22,
+                        label: settings.arabicFontSize.toInt().toString(),
+                        onChanged: (v) => settings.setArabicFontSize(v),
+                      ),
+                      // LATIN
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Teks Latin', style: TextStyle(fontWeight: FontWeight.bold)),
+                          Chip(label: Text('${settings.latinFontSize.toInt()}')),
+                        ],
+                      ),
+                      Slider(
+                        value: settings.latinFontSize,
+                        min: 10,
+                        max: 22,
+                        divisions: 12,
+                        label: settings.latinFontSize.toInt().toString(),
+                        onChanged: (v) => settings.setLatinFontSize(v),
+                      ),
+                      // TERJEMAHAN
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Terjemahan', style: TextStyle(fontWeight: FontWeight.bold)),
+                          Chip(label: Text('${settings.translationFontSize.toInt()}')),
+                        ],
+                      ),
+                      Slider(
+                        value: settings.translationFontSize,
+                        min: 11,
+                        max: 22,
+                        divisions: 11,
+                        label: settings.translationFontSize.toInt().toString(),
+                        onChanged: (v) => settings.setTranslationFontSize(v),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === PRATINJAU ===
+              const Text('Pratinjau', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                        textAlign: TextAlign.right,
+                        style: settings.arabicStyle(),
+                      ),
+                      if (settings.showLatin) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Bismillaahir Rahmaanir Raheem',
+                          style: TextStyle(
+                            fontStyle: FontStyle.italic,
+                            color: Colors.green,
+                            fontSize: settings.latinFontSize,
+                          ),
+                        ),
+                      ],
+                      if (settings.showTranslation) ...[
+                        const SizedBox(height: 8),
+                        const Divider(),
+                        Text(
+                          'Dengan menyebut nama Allah Yang Maha Pemurah lagi Maha Penyayang.',
+                          style: TextStyle(fontSize: settings.translationFontSize),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === INFO ===
+              Card(
+                color: Colors.blue.shade50,
+                child: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Font Arab memakai Google Fonts (Amiri Quran & Scheherazade New). Butuh internet saat pertama kali dipakai, setelah itu tersimpan otomatis.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

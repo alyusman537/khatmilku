@@ -1,36 +1,37 @@
 import 'package:flutter/material.dart';
-import 'services/quran_loader.dart';
-import 'models/surah.dart';
+import 'database/app_database.dart';
+import 'screens/home_screen.dart';
+import 'services/settings_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final List<Surah> surahs = await QuranLoader.loadQuran();
-  runApp(MyApp(surahs: surahs));
+  await SettingsService.instance.load(); // load setting dulu
+  final db = AppDatabase();
+  runApp(MyApp(db: db));
 }
 
 class MyApp extends StatelessWidget {
-  final List<Surah> surahs;
-
-  const MyApp({Key? key, required this.surahs}) : super(key: key);
+  final AppDatabase db;
+  const MyApp({super.key, required this.db});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KhatamKu',
-      home: Scaffold(
-        appBar: AppBar(
-          title: Text('KhatamKu'),
-        ),
-        body: ListView.builder(
-          itemCount: surahs.length,
-          itemBuilder: (context, index) {
-            return ListTile(
-              title: Text(surahs[index].nameArabic),
-              subtitle: Text(surahs[index].nameLatin),
-            );
-          },
-        ),
-      ),
+    return AnimatedBuilder(
+      animation: SettingsService.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Khatmilku',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData.light(useMaterial3: true).copyWith(
+            colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+          ),
+          darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
+            colorScheme: ColorScheme.fromSeed(seedColor: Colors.green, brightness: Brightness.dark),
+          ),
+          themeMode: SettingsService.instance.themeMode, // <-- ini kuncinya
+          home: HomeScreen(db: db),
+        );
+      },
     );
   }
 }

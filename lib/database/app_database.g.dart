@@ -22,40 +22,38 @@ class $BookmarksTable extends Bookmarks
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  static const VerificationMeta _surahNumberMeta = const VerificationMeta(
+    'surahNumber',
+  );
   @override
-  late final GeneratedColumn<String> type = GeneratedColumn<String>(
-    'type',
+  late final GeneratedColumn<int> surahNumber = GeneratedColumn<int>(
+    'surah_number',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 20,
-    ),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahNameMeta = const VerificationMeta(
+    'surahName',
+  );
+  @override
+  late final GeneratedColumn<String> surahName = GeneratedColumn<String>(
+    'surah_name',
+    aliasedName,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _surahIdMeta = const VerificationMeta(
-    'surahId',
+  static const VerificationMeta _ayahNumberMeta = const VerificationMeta(
+    'ayahNumber',
   );
   @override
-  late final GeneratedColumn<int> surahId = GeneratedColumn<int>(
-    'surah_id',
+  late final GeneratedColumn<int> ayahNumber = GeneratedColumn<int>(
+    'ayah_number',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _verseNumberMeta = const VerificationMeta(
-    'verseNumber',
-  );
-  @override
-  late final GeneratedColumn<int> verseNumber = GeneratedColumn<int>(
-    'verse_number',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
   );
   static const VerificationMeta _pageMeta = const VerificationMeta('page');
   @override
@@ -71,9 +69,10 @@ class $BookmarksTable extends Bookmarks
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
     'note',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -84,15 +83,14 @@ class $BookmarksTable extends Bookmarks
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
+    requiredDuringInsert: true,
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    type,
-    surahId,
-    verseNumber,
+    surahNumber,
+    surahName,
+    ayahNumber,
     page,
     note,
     createdAt,
@@ -112,30 +110,32 @@ class $BookmarksTable extends Bookmarks
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('type')) {
+    if (data.containsKey('surah_number')) {
       context.handle(
-        _typeMeta,
-        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_typeMeta);
-    }
-    if (data.containsKey('surah_id')) {
-      context.handle(
-        _surahIdMeta,
-        surahId.isAcceptableOrUnknown(data['surah_id']!, _surahIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_surahIdMeta);
-    }
-    if (data.containsKey('verse_number')) {
-      context.handle(
-        _verseNumberMeta,
-        verseNumber.isAcceptableOrUnknown(
-          data['verse_number']!,
-          _verseNumberMeta,
+        _surahNumberMeta,
+        surahNumber.isAcceptableOrUnknown(
+          data['surah_number']!,
+          _surahNumberMeta,
         ),
       );
+    } else if (isInserting) {
+      context.missing(_surahNumberMeta);
+    }
+    if (data.containsKey('surah_name')) {
+      context.handle(
+        _surahNameMeta,
+        surahName.isAcceptableOrUnknown(data['surah_name']!, _surahNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahNameMeta);
+    }
+    if (data.containsKey('ayah_number')) {
+      context.handle(
+        _ayahNumberMeta,
+        ayahNumber.isAcceptableOrUnknown(data['ayah_number']!, _ayahNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahNumberMeta);
     }
     if (data.containsKey('page')) {
       context.handle(
@@ -156,6 +156,8 @@ class $BookmarksTable extends Bookmarks
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
     }
     return context;
   }
@@ -170,18 +172,18 @@ class $BookmarksTable extends Bookmarks
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      type: attachedDatabase.typeMapping.read(
+      surahNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah_number'],
+      )!,
+      surahName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}type'],
+        data['${effectivePrefix}surah_name'],
       )!,
-      surahId: attachedDatabase.typeMapping.read(
+      ayahNumber: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}surah_id'],
+        data['${effectivePrefix}ayah_number'],
       )!,
-      verseNumber: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}verse_number'],
-      ),
       page: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}page'],
@@ -189,7 +191,7 @@ class $BookmarksTable extends Bookmarks
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
-      ),
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -205,34 +207,30 @@ class $BookmarksTable extends Bookmarks
 
 class Bookmark extends DataClass implements Insertable<Bookmark> {
   final int id;
-  final String type;
-  final int surahId;
-  final int? verseNumber;
+  final int surahNumber;
+  final String surahName;
+  final int ayahNumber;
   final int page;
-  final String? note;
+  final String note;
   final DateTime createdAt;
   const Bookmark({
     required this.id,
-    required this.type,
-    required this.surahId,
-    this.verseNumber,
+    required this.surahNumber,
+    required this.surahName,
+    required this.ayahNumber,
     required this.page,
-    this.note,
+    required this.note,
     required this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['type'] = Variable<String>(type);
-    map['surah_id'] = Variable<int>(surahId);
-    if (!nullToAbsent || verseNumber != null) {
-      map['verse_number'] = Variable<int>(verseNumber);
-    }
+    map['surah_number'] = Variable<int>(surahNumber);
+    map['surah_name'] = Variable<String>(surahName);
+    map['ayah_number'] = Variable<int>(ayahNumber);
     map['page'] = Variable<int>(page);
-    if (!nullToAbsent || note != null) {
-      map['note'] = Variable<String>(note);
-    }
+    map['note'] = Variable<String>(note);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -240,13 +238,11 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
   BookmarksCompanion toCompanion(bool nullToAbsent) {
     return BookmarksCompanion(
       id: Value(id),
-      type: Value(type),
-      surahId: Value(surahId),
-      verseNumber: verseNumber == null && nullToAbsent
-          ? const Value.absent()
-          : Value(verseNumber),
+      surahNumber: Value(surahNumber),
+      surahName: Value(surahName),
+      ayahNumber: Value(ayahNumber),
       page: Value(page),
-      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      note: Value(note),
       createdAt: Value(createdAt),
     );
   }
@@ -258,11 +254,11 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Bookmark(
       id: serializer.fromJson<int>(json['id']),
-      type: serializer.fromJson<String>(json['type']),
-      surahId: serializer.fromJson<int>(json['surahId']),
-      verseNumber: serializer.fromJson<int?>(json['verseNumber']),
+      surahNumber: serializer.fromJson<int>(json['surahNumber']),
+      surahName: serializer.fromJson<String>(json['surahName']),
+      ayahNumber: serializer.fromJson<int>(json['ayahNumber']),
       page: serializer.fromJson<int>(json['page']),
-      note: serializer.fromJson<String?>(json['note']),
+      note: serializer.fromJson<String>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -271,40 +267,42 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'type': serializer.toJson<String>(type),
-      'surahId': serializer.toJson<int>(surahId),
-      'verseNumber': serializer.toJson<int?>(verseNumber),
+      'surahNumber': serializer.toJson<int>(surahNumber),
+      'surahName': serializer.toJson<String>(surahName),
+      'ayahNumber': serializer.toJson<int>(ayahNumber),
       'page': serializer.toJson<int>(page),
-      'note': serializer.toJson<String?>(note),
+      'note': serializer.toJson<String>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
   Bookmark copyWith({
     int? id,
-    String? type,
-    int? surahId,
-    Value<int?> verseNumber = const Value.absent(),
+    int? surahNumber,
+    String? surahName,
+    int? ayahNumber,
     int? page,
-    Value<String?> note = const Value.absent(),
+    String? note,
     DateTime? createdAt,
   }) => Bookmark(
     id: id ?? this.id,
-    type: type ?? this.type,
-    surahId: surahId ?? this.surahId,
-    verseNumber: verseNumber.present ? verseNumber.value : this.verseNumber,
+    surahNumber: surahNumber ?? this.surahNumber,
+    surahName: surahName ?? this.surahName,
+    ayahNumber: ayahNumber ?? this.ayahNumber,
     page: page ?? this.page,
-    note: note.present ? note.value : this.note,
+    note: note ?? this.note,
     createdAt: createdAt ?? this.createdAt,
   );
   Bookmark copyWithCompanion(BookmarksCompanion data) {
     return Bookmark(
       id: data.id.present ? data.id.value : this.id,
-      type: data.type.present ? data.type.value : this.type,
-      surahId: data.surahId.present ? data.surahId.value : this.surahId,
-      verseNumber: data.verseNumber.present
-          ? data.verseNumber.value
-          : this.verseNumber,
+      surahNumber: data.surahNumber.present
+          ? data.surahNumber.value
+          : this.surahNumber,
+      surahName: data.surahName.present ? data.surahName.value : this.surahName,
+      ayahNumber: data.ayahNumber.present
+          ? data.ayahNumber.value
+          : this.ayahNumber,
       page: data.page.present ? data.page.value : this.page,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -315,9 +313,9 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
   String toString() {
     return (StringBuffer('Bookmark(')
           ..write('id: $id, ')
-          ..write('type: $type, ')
-          ..write('surahId: $surahId, ')
-          ..write('verseNumber: $verseNumber, ')
+          ..write('surahNumber: $surahNumber, ')
+          ..write('surahName: $surahName, ')
+          ..write('ayahNumber: $ayahNumber, ')
           ..write('page: $page, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt')
@@ -326,16 +324,23 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, type, surahId, verseNumber, page, note, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    surahNumber,
+    surahName,
+    ayahNumber,
+    page,
+    note,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Bookmark &&
           other.id == this.id &&
-          other.type == this.type &&
-          other.surahId == this.surahId &&
-          other.verseNumber == this.verseNumber &&
+          other.surahNumber == this.surahNumber &&
+          other.surahName == this.surahName &&
+          other.ayahNumber == this.ayahNumber &&
           other.page == this.page &&
           other.note == this.note &&
           other.createdAt == this.createdAt);
@@ -343,46 +348,48 @@ class Bookmark extends DataClass implements Insertable<Bookmark> {
 
 class BookmarksCompanion extends UpdateCompanion<Bookmark> {
   final Value<int> id;
-  final Value<String> type;
-  final Value<int> surahId;
-  final Value<int?> verseNumber;
+  final Value<int> surahNumber;
+  final Value<String> surahName;
+  final Value<int> ayahNumber;
   final Value<int> page;
-  final Value<String?> note;
+  final Value<String> note;
   final Value<DateTime> createdAt;
   const BookmarksCompanion({
     this.id = const Value.absent(),
-    this.type = const Value.absent(),
-    this.surahId = const Value.absent(),
-    this.verseNumber = const Value.absent(),
+    this.surahNumber = const Value.absent(),
+    this.surahName = const Value.absent(),
+    this.ayahNumber = const Value.absent(),
     this.page = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   BookmarksCompanion.insert({
     this.id = const Value.absent(),
-    required String type,
-    required int surahId,
-    this.verseNumber = const Value.absent(),
+    required int surahNumber,
+    required String surahName,
+    required int ayahNumber,
     required int page,
     this.note = const Value.absent(),
-    this.createdAt = const Value.absent(),
-  }) : type = Value(type),
-       surahId = Value(surahId),
-       page = Value(page);
+    required DateTime createdAt,
+  }) : surahNumber = Value(surahNumber),
+       surahName = Value(surahName),
+       ayahNumber = Value(ayahNumber),
+       page = Value(page),
+       createdAt = Value(createdAt);
   static Insertable<Bookmark> custom({
     Expression<int>? id,
-    Expression<String>? type,
-    Expression<int>? surahId,
-    Expression<int>? verseNumber,
+    Expression<int>? surahNumber,
+    Expression<String>? surahName,
+    Expression<int>? ayahNumber,
     Expression<int>? page,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (type != null) 'type': type,
-      if (surahId != null) 'surah_id': surahId,
-      if (verseNumber != null) 'verse_number': verseNumber,
+      if (surahNumber != null) 'surah_number': surahNumber,
+      if (surahName != null) 'surah_name': surahName,
+      if (ayahNumber != null) 'ayah_number': ayahNumber,
       if (page != null) 'page': page,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
@@ -391,18 +398,18 @@ class BookmarksCompanion extends UpdateCompanion<Bookmark> {
 
   BookmarksCompanion copyWith({
     Value<int>? id,
-    Value<String>? type,
-    Value<int>? surahId,
-    Value<int?>? verseNumber,
+    Value<int>? surahNumber,
+    Value<String>? surahName,
+    Value<int>? ayahNumber,
     Value<int>? page,
-    Value<String?>? note,
+    Value<String>? note,
     Value<DateTime>? createdAt,
   }) {
     return BookmarksCompanion(
       id: id ?? this.id,
-      type: type ?? this.type,
-      surahId: surahId ?? this.surahId,
-      verseNumber: verseNumber ?? this.verseNumber,
+      surahNumber: surahNumber ?? this.surahNumber,
+      surahName: surahName ?? this.surahName,
+      ayahNumber: ayahNumber ?? this.ayahNumber,
       page: page ?? this.page,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
@@ -415,14 +422,14 @@ class BookmarksCompanion extends UpdateCompanion<Bookmark> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (type.present) {
-      map['type'] = Variable<String>(type.value);
+    if (surahNumber.present) {
+      map['surah_number'] = Variable<int>(surahNumber.value);
     }
-    if (surahId.present) {
-      map['surah_id'] = Variable<int>(surahId.value);
+    if (surahName.present) {
+      map['surah_name'] = Variable<String>(surahName.value);
     }
-    if (verseNumber.present) {
-      map['verse_number'] = Variable<int>(verseNumber.value);
+    if (ayahNumber.present) {
+      map['ayah_number'] = Variable<int>(ayahNumber.value);
     }
     if (page.present) {
       map['page'] = Variable<int>(page.value);
@@ -440,9 +447,9 @@ class BookmarksCompanion extends UpdateCompanion<Bookmark> {
   String toString() {
     return (StringBuffer('BookmarksCompanion(')
           ..write('id: $id, ')
-          ..write('type: $type, ')
-          ..write('surahId: $surahId, ')
-          ..write('verseNumber: $verseNumber, ')
+          ..write('surahNumber: $surahNumber, ')
+          ..write('surahName: $surahName, ')
+          ..write('ayahNumber: $ayahNumber, ')
           ..write('page: $page, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt')
@@ -1652,21 +1659,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 typedef $$BookmarksTableCreateCompanionBuilder =
     BookmarksCompanion Function({
       Value<int> id,
-      required String type,
-      required int surahId,
-      Value<int?> verseNumber,
+      required int surahNumber,
+      required String surahName,
+      required int ayahNumber,
       required int page,
-      Value<String?> note,
-      Value<DateTime> createdAt,
+      Value<String> note,
+      required DateTime createdAt,
     });
 typedef $$BookmarksTableUpdateCompanionBuilder =
     BookmarksCompanion Function({
       Value<int> id,
-      Value<String> type,
-      Value<int> surahId,
-      Value<int?> verseNumber,
+      Value<int> surahNumber,
+      Value<String> surahName,
+      Value<int> ayahNumber,
       Value<int> page,
-      Value<String?> note,
+      Value<String> note,
       Value<DateTime> createdAt,
     });
 
@@ -1684,18 +1691,18 @@ class $$BookmarksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get type => $composableBuilder(
-    column: $table.type,
+  ColumnFilters<int> get surahNumber => $composableBuilder(
+    column: $table.surahNumber,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get surahId => $composableBuilder(
-    column: $table.surahId,
+  ColumnFilters<String> get surahName => $composableBuilder(
+    column: $table.surahName,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get verseNumber => $composableBuilder(
-    column: $table.verseNumber,
+  ColumnFilters<int> get ayahNumber => $composableBuilder(
+    column: $table.ayahNumber,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1729,18 +1736,18 @@ class $$BookmarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
+  ColumnOrderings<int> get surahNumber => $composableBuilder(
+    column: $table.surahNumber,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get surahId => $composableBuilder(
-    column: $table.surahId,
+  ColumnOrderings<String> get surahName => $composableBuilder(
+    column: $table.surahName,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get verseNumber => $composableBuilder(
-    column: $table.verseNumber,
+  ColumnOrderings<int> get ayahNumber => $composableBuilder(
+    column: $table.ayahNumber,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1772,14 +1779,16 @@ class $$BookmarksTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
+  GeneratedColumn<int> get surahNumber => $composableBuilder(
+    column: $table.surahNumber,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get surahId =>
-      $composableBuilder(column: $table.surahId, builder: (column) => column);
+  GeneratedColumn<String> get surahName =>
+      $composableBuilder(column: $table.surahName, builder: (column) => column);
 
-  GeneratedColumn<int> get verseNumber => $composableBuilder(
-    column: $table.verseNumber,
+  GeneratedColumn<int> get ayahNumber => $composableBuilder(
+    column: $table.ayahNumber,
     builder: (column) => column,
   );
 
@@ -1822,17 +1831,17 @@ class $$BookmarksTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<String> type = const Value.absent(),
-                Value<int> surahId = const Value.absent(),
-                Value<int?> verseNumber = const Value.absent(),
+                Value<int> surahNumber = const Value.absent(),
+                Value<String> surahName = const Value.absent(),
+                Value<int> ayahNumber = const Value.absent(),
                 Value<int> page = const Value.absent(),
-                Value<String?> note = const Value.absent(),
+                Value<String> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => BookmarksCompanion(
                 id: id,
-                type: type,
-                surahId: surahId,
-                verseNumber: verseNumber,
+                surahNumber: surahNumber,
+                surahName: surahName,
+                ayahNumber: ayahNumber,
                 page: page,
                 note: note,
                 createdAt: createdAt,
@@ -1840,17 +1849,17 @@ class $$BookmarksTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required String type,
-                required int surahId,
-                Value<int?> verseNumber = const Value.absent(),
+                required int surahNumber,
+                required String surahName,
+                required int ayahNumber,
                 required int page,
-                Value<String?> note = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                required DateTime createdAt,
               }) => BookmarksCompanion.insert(
                 id: id,
-                type: type,
-                surahId: surahId,
-                verseNumber: verseNumber,
+                surahNumber: surahNumber,
+                surahName: surahName,
+                ayahNumber: ayahNumber,
                 page: page,
                 note: note,
                 createdAt: createdAt,
