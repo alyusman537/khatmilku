@@ -60,9 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => QuranPageScreen(
           db: widget.db,
-          startPage: settings.lastReadPage,
-          endPage: settings.lastReadPage,
-          label: 'Lanjut Baca - ${settings.lastReadLabel}',
+          startPage: 1,
+          endPage: 604,
+          initialPage: settings.lastReadPage,
+          label: 'Lanjut Baca',
         ),
       ),
     ).then((_) => _load());

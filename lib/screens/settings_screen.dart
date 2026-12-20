@@ -83,6 +83,34 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
+              // === MODE BACA ===
+              const Text('Mode Baca', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    RadioListTile<String>(
+                      title: const Text('Daftar ayat (lama)'),
+                      subtitle: const Text('Scroll vertikal seperti biasa'),
+                      secondary: Icon(Icons.view_agenda_outlined, color: Theme.of(context).colorScheme.primary),
+                      value: 'list',
+                      groupValue: settings.readingMode,
+                      onChanged: (v) => settings.setReadingMode(v!),
+                    ),
+                    const Divider(height: 1),
+                    RadioListTile<String>(
+                      title: const Text('Per halaman (mushaf)'),
+                      subtitle: const Text('Geser kiri/kanan pindah halaman, atas/bawah scroll isi halaman'),
+                      secondary: Icon(Icons.menu_book_outlined, color: Theme.of(context).colorScheme.primary),
+                      value: 'page',
+                      groupValue: settings.readingMode,
+                      onChanged: (v) => settings.setReadingMode(v!),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
               // === PILIH FONT ARAB - GOOGLE FONTS ===
               const Text('Font Arab', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),

@@ -28,9 +28,17 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
     final list = await (widget.db.select(widget.db.bookmarks)
           ..orderBy([(b) => OrderingTerm.desc(b.createdAt)]))
         .get();
+    final seenPages = <int>{};
+    final deduped = <Bookmark>[];
+    for (final b in list) {
+      final key = b.page > 0 ? b.page : b.id;
+      if (seenPages.contains(key)) continue;
+      seenPages.add(key);
+      deduped.add(b);
+    }
     if (!mounted) return;
     setState(() {
-      _bookmarks = list;
+      _bookmarks = deduped;
       _isLoading = false;
     });
   }
@@ -40,7 +48,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Hapus Bookmark?'),
-        content: Text('${b.surahName} : ${b.ayahNumber}'),
+        content: Text('Halaman ${b.page}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('HAPUS', style: TextStyle(color: AppColors.danger))),
@@ -48,24 +56,28 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
       ),
     );
     if (confirm != true) return;
-    await (widget.db.delete(widget.db.bookmarks)..where((t) => t.id.equals(b.id))).go();
+    if (b.page > 0) {
+      await (widget.db.delete(widget.db.bookmarks)..where((t) => t.page.equals(b.page))).go();
+    } else {
+      await (widget.db.delete(widget.db.bookmarks)..where((t) => t.id.equals(b.id))).go();
+    }
     _loadBookmarks();
   }
 
   void _openBookmark(Bookmark b) {
-    // Buka halaman ayat yang di-bookmark
     final page = b.page > 0 ? b.page : 1;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => QuranPageScreen(
           db: widget.db,
-          startPage: page,
-          endPage: page,
-          label: '${b.surahName} : ${b.ayahNumber}',
+          startPage: 1,
+          endPage: 604,
+          initialPage: page,
+          label: 'Bookmark Halaman $page',
         ),
       ),
-    );
+    ).then((_) => _loadBookmarks());
   }
 
   void _goHome() {
@@ -146,16 +158,20 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                            child: Text('${b.ayahNumber}', style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                            child: Text('${b.page > 0 ? b.page : b.ayahNumber}', style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary, fontSize: 12)),
                           ),
                           title: Text(
-                            '${b.surahName} : ${b.ayahNumber}',
+                            b.page > 0 ? 'Halaman ${b.page}' : b.surahName,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            b.page > 0
-                                ? 'Halaman ${b.page}${b.note.isNotEmpty ? '\nCatatan: ${b.note}' : ''}'
-                                : (b.note.isNotEmpty ? 'Catatan: ${b.note}' : 'Tap untuk baca'),
+                            [
+                              if (b.surahName.isNotEmpty) b.surahName,
+                              if (b.note.isNotEmpty) 'Catatan: ${b.note}',
+                            ].join('\n').isEmpty ? 'Tap untuk baca' : [
+                              if (b.surahName.isNotEmpty) b.surahName,
+                              if (b.note.isNotEmpty) 'Catatan: ${b.note}',
+                            ].join('\n'),
                           ),
                           isThreeLine: b.note.isNotEmpty,
                           trailing: IconButton(

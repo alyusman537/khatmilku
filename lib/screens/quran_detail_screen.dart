@@ -13,7 +13,7 @@ class QuranDetailScreen extends StatefulWidget {
 }
 
 class _QuranDetailScreenState extends State<QuranDetailScreen> {
-  final Map<int, bool> _bookmarkCache = {};
+  final Map<int, bool> _bookmarkCache = {}; // key: page
 
   int get _surahId => (widget.surah['id'] as int?) ?? 0;
   String get _nameLatin => widget.surah['name_latin']?.toString() ?? 'Surah $_surahId';
@@ -26,12 +26,10 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
     return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<bool> _isBookmarked(int verseNumber) async {
-    if (_bookmarkCache.containsKey(verseNumber)) return _bookmarkCache[verseNumber]!;
-    final res = await (widget.db.select(widget.db.bookmarks)
-          ..where((b) => b.surahNumber.equals(_surahId) & b.ayahNumber.equals(verseNumber)))
-        .getSingleOrNull();
-    _bookmarkCache[verseNumber] = res != null;
+  Future<bool> _isBookmarked(int page) async {
+    if (_bookmarkCache.containsKey(page)) return _bookmarkCache[page]!;
+    final res = await (widget.db.select(widget.db.bookmarks)..where((b) => b.page.equals(page))).getSingleOrNull();
+    _bookmarkCache[page] = res != null;
     return res != null;
   }
 
@@ -39,14 +37,12 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
     final verseNumber = (ayah['verse_number'] as int?) ?? 0;
     final page = (ayah['page'] as int?) ?? 0;
     final messenger = ScaffoldMessenger.of(context);
-    final existing = await (widget.db.select(widget.db.bookmarks)
-          ..where((b) => b.surahNumber.equals(_surahId) & b.ayahNumber.equals(verseNumber)))
-        .getSingleOrNull();
+    final existing = await (widget.db.select(widget.db.bookmarks)..where((b) => b.page.equals(page))).getSingleOrNull();
     if (existing != null) {
-      await (widget.db.delete(widget.db.bookmarks)..where((b) => b.id.equals(existing.id))).go();
-      _bookmarkCache[verseNumber] = false;
+      await (widget.db.delete(widget.db.bookmarks)..where((b) => b.page.equals(page))).go();
+      _bookmarkCache[page] = false;
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(content: Text('Bookmark dihapus')));
+      messenger.showSnackBar(SnackBar(content: Text('Bookmark halaman $page dihapus')));
     } else {
       String note = '';
       if (askNote) {
@@ -54,7 +50,7 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('Tandai Ayat'),
+            title: const Text('Tandai Halaman'),
             content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()), maxLines: 2),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
@@ -75,9 +71,9 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
               createdAt: Value(DateTime.now()),
             ),
           );
-      _bookmarkCache[verseNumber] = true;
+      _bookmarkCache[page] = true;
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('Bookmark: $_nameLatin : $verseNumber')));
+      messenger.showSnackBar(SnackBar(content: Text('Bookmark disimpan: Halaman $page')));
     }
     setState(() {});
   }
@@ -138,14 +134,14 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
                             Text('Juz $juz • Hal $page', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                           ]),
                           FutureBuilder<bool>(
-                            future: _isBookmarked(verseNumber),
+                            future: _isBookmarked((ayah['page'] as int?) ?? 0),
                             builder: (c, snap) {
                               final marked = snap.data ?? false;
                               return GestureDetector(
                                 onLongPress: () => _toggleBookmark(ayah, askNote: true),
                                 child: IconButton(
                                   icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: marked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
-                                  tooltip: 'Bookmark (tahan untuk catatan)',
+                                  tooltip: 'Bookmark halaman ini (tahan untuk catatan)',
                                   onPressed: () => _toggleBookmark(ayah),
                                 ),
                               );

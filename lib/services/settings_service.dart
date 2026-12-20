@@ -16,6 +16,9 @@ class SettingsService extends ChangeNotifier {
   // 'Amiri Quran' atau 'Scheherazade New'
   String arabicFont = 'Amiri Quran';
 
+  // 'list' = daftar ayat (lama), 'page' = per halaman
+  String readingMode = 'list';
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     showTranslation = prefs.getBool('showTranslation') ?? true;
@@ -26,6 +29,7 @@ class SettingsService extends ChangeNotifier {
     latinFontSize = prefs.getDouble('latinFontSize') ?? 13;
     translationFontSize = prefs.getDouble('translationFontSize') ?? 14;
     arabicFont = prefs.getString('arabicFont') ?? 'Amiri Quran';
+    readingMode = prefs.getString('readingMode') ?? 'list';
     notifyListeners();
   }
 
@@ -74,6 +78,12 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setReadingMode(String mode) async {
+    readingMode = mode;
+    (await SharedPreferences.getInstance()).setString('readingMode', mode);
+    notifyListeners();
+  }
+
   Future<void> resetFontSize() async {
     await setArabicFontSize(26);
     await setLatinFontSize(13);
@@ -97,7 +107,7 @@ class SettingsService extends ChangeNotifier {
     );
   }
 
-  // === TERAKHIR DIBACA - KHATAMAN ===
+  // === TERAKHIR DIBACA - PER HALAMAN ===
   String lastReadLabel = '';
   String lastReadSurah = '';
   int lastReadAyah = 0;
@@ -119,7 +129,7 @@ class SettingsService extends ChangeNotifier {
     lastReadAyah = ayahNumber;
     lastReadPage = page;
     lastReadJadwalLabel = label;
-    lastReadLabel = '$surahName : $ayahNumber • Hal $page';
+    lastReadLabel = 'Halaman $page • $surahName';
     notifyListeners();
   }
 
@@ -129,8 +139,8 @@ class SettingsService extends ChangeNotifier {
     lastReadAyah = prefs.getInt('lastRead_ayah') ?? 0;
     lastReadPage = prefs.getInt('lastRead_page') ?? 0;
     lastReadJadwalLabel = prefs.getString('lastRead_label') ?? '';
-    if (lastReadSurah.isNotEmpty) {
-      lastReadLabel = '$lastReadSurah : $lastReadAyah • Hal $lastReadPage';
+    if (lastReadPage > 0) {
+      lastReadLabel = lastReadSurah.isNotEmpty ? 'Halaman $lastReadPage • $lastReadSurah' : 'Halaman $lastReadPage';
     } else {
       lastReadLabel = '';
     }

@@ -50,9 +50,9 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
   AppDatabase.forTesting(super.executor);
 
-  // === NAIK DARI 1 -> 2, WAJIB BIAR MIGRASI JALAN ===
+  // === NAIK DARI 1 -> 3 ===
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +66,16 @@ class AppDatabase extends _$AppDatabase {
             // Kalau bookmark lama penting, backup dulu - tapi biasanya bookmark lama masih kosong
             await m.deleteTable('bookmarks');
             await m.createTable(bookmarks);
+          }
+          if (from < 3) {
+            // Gabungkan bookmark lama (per-ayat) menjadi 1 bookmark per halaman.
+            await customStatement('''
+              DELETE FROM bookmarks
+              WHERE id NOT IN (
+                SELECT MAX(id) FROM bookmarks
+                GROUP BY CASE WHEN page > 0 THEN CAST(page AS TEXT) ELSE 'row:' || CAST(id AS TEXT) END
+              )
+            ''');
           }
         },
         beforeOpen: (details) async {
