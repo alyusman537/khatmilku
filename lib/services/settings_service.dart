@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class SettingsService extends ChangeNotifier {
   static final SettingsService instance = SettingsService._();
@@ -89,15 +88,8 @@ class SettingsService extends ChangeNotifier {
     FontWeight? fontWeight,
   }) {
     final s = size ?? arabicFontSize;
-    if (arabicFont == 'Scheherazade New') {
-      return GoogleFonts.scheherazadeNew(
-        fontSize: s,
-        height: height,
-        color: color,
-        fontWeight: fontWeight,
-      );
-    }
-    return GoogleFonts.amiriQuran(
+    return TextStyle(
+      fontFamily: arabicFont,
       fontSize: s,
       height: height,
       color: color,

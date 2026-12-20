@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../services/settings_service.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -91,9 +90,9 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     RadioListTile<String>(
-                      title: Text(
+                      title: const Text(
                         'Amiri Quran',
-                        style: GoogleFonts.amiriQuran(fontSize: 24, height: 1.4),
+                        style: TextStyle(fontFamily: 'Amiri Quran', fontSize: 24, height: 1.4),
                       ),
                       subtitle: const Text('Klasik, mirip mushaf Uthmani'),
                       value: 'Amiri Quran',
@@ -102,9 +101,9 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1),
                     RadioListTile<String>(
-                      title: Text(
+                      title: const Text(
                         'Scheherazade New',
-                        style: GoogleFonts.scheherazadeNew(fontSize: 24, height: 1.4),
+                        style: TextStyle(fontFamily: 'Scheherazade New', fontSize: 24, height: 1.4),
                       ),
                       subtitle: const Text('Bersih & modern, mudah dibaca'),
                       value: 'Scheherazade New',
