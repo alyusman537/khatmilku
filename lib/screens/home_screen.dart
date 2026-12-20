@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../database/app_database.dart';
 import '../services/khatam_service.dart';
 import '../services/settings_service.dart';
@@ -126,9 +127,20 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Khatmilku'),
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: scheme.brightness == Brightness.dark ? Brightness.dark : Brightness.light,
+          statusBarBrightness: scheme.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        ),
         actions: [
           IconButton(icon: const Icon(Icons.event_note), tooltip: 'Jadwal', onPressed: _openJadwal),
           IconButton(icon: const Icon(Icons.bookmark), tooltip: 'Bookmark', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))).then((_) => _load())),
@@ -141,23 +153,26 @@ class _HomeScreenState extends State<HomeScreen> {
               animation: settings,
               builder: (context, _) {
                 final p = _progress;
-                final scheme = Theme.of(context).colorScheme;
-                return RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(16)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Assalamualaikum,', style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.8), fontSize: 14)),
-                          Text('Semangat Khatam!', style: TextStyle(color: scheme.onPrimary, fontSize: 22, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 8),
-                          Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: scheme.onPrimary)),
-                        ]),
-                      ),
-                      const SizedBox(height: 16),
+                return Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      color: scheme.primary,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Assalamualaikum,', style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.82), fontSize: 14)),
+                        const SizedBox(height: 2),
+                        Text('Semangat Khatam!', style: TextStyle(color: scheme.onPrimary, fontSize: 24, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 10),
+                        Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: scheme.onPrimary)),
+                      ]),
+                    ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
                       Row(children: [
                         Expanded(child: _menuCard(icon: Icons.menu_book, color: scheme.primary, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
                         const SizedBox(width: 12),
@@ -227,28 +242,44 @@ class _HomeScreenState extends State<HomeScreen> {
                             ]),
                           ),
                         ),
-                      const SizedBox(height: 12),
-                      AnimatedBuilder(
-                        animation: SettingsService.instance,
-                        builder: (context, _) {
-                          final last = SettingsService.instance.lastReadLabel;
-                          if (last.isEmpty) return const SizedBox.shrink();
-                          return Card(
-                            color: scheme.secondaryContainer,
-                            shape: RoundedRectangleBorder(side: BorderSide(color: scheme.primary, width: 1), borderRadius: BorderRadius.circular(12)),
-                            child: ListTile(
-                              leading: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.flag, color: scheme.onPrimary)),
-                              title: const Text('Lanjutkan Bacaan Terakhir', style: TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text('$last\n${SettingsService.instance.lastReadJadwalLabel}'),
-                              isThreeLine: true,
-                              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                              onTap: _openLanjutBaca,
+                            const SizedBox(height: 12),
+                            AnimatedBuilder(
+                              animation: SettingsService.instance,
+                              builder: (context, _) {
+                                final last = SettingsService.instance.lastReadLabel;
+                                if (last.isEmpty) return const SizedBox.shrink();
+                                return Card(
+                                  color: scheme.secondaryContainer,
+                                  shape: RoundedRectangleBorder(side: BorderSide(color: scheme.primary, width: 1), borderRadius: BorderRadius.circular(12)),
+                                  child: ListTile(
+                                    leading: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.flag, color: scheme.onPrimary)),
+                                    title: const Text('Lanjutkan Bacaan Terakhir', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    subtitle: Text('$last\n${SettingsService.instance.lastReadJadwalLabel}'),
+                                    isThreeLine: true,
+                                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                                    onTap: _openLanjutBaca,
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
+                            const SizedBox(height: 16),
+                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                              const Text('Jadwal Juz (Navigasi Cepat)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              Text('30 Juz • 604 Hal', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                            ]),
+                            const SizedBox(height: 8),
+                            _jadwalTile(title: 'Juz 1', subtitle: 'Al-Fatihah - Al-Baqarah • Hal 1 - 21', onTap: () => _openJuz('Juz 1', 1, 21)),
+                            _jadwalTile(title: 'Juz 2', subtitle: 'Al-Baqarah • Hal 22 - 41', onTap: () => _openJuz('Juz 2', 22, 41)),
+                            _jadwalTile(title: 'Juz 3', subtitle: 'Al-Baqarah - Ali Imran • Hal 42 - 61', onTap: () => _openJuz('Juz 3', 42, 61)),
+                            _jadwalTile(title: 'Juz 30', subtitle: 'An-Naba - An-Nas • Hal 582 - 604', onTap: () => _openJuz('Juz 30', 582, 604)),
+                            const SizedBox(height: 24),
+                            Center(child: Text('Khatmilku • Semoga istiqomah', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))),
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 );
               },
             ),
