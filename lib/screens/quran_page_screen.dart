@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../database/app_database.dart';
 import '../services/settings_service.dart';
-import '../theme/app_colors.dart';
 import 'settings_screen.dart';
 
 class QuranPageScreen extends StatefulWidget {
@@ -152,8 +151,19 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
     }
   }
 
-  // === TOMBOL BENDERA - TANDAI TERAKHIR DIBACA ===
-  Future<void> _saveLastRead(Map<String, dynamic> it) async {
+  // === TOMBOL BENDERA - TANDAI / HAPUS TERAKHIR DIBACA ===
+  Future<void> _toggleLastRead(Map<String, dynamic> it) async {
+    final key = _keyFor(it);
+    if (_lastReadKey == key) {
+      await SettingsService.instance.clearLastRead();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Penanda terakhir baca dihapus')),
+      );
+      setState(() => _lastReadKey = null);
+      return;
+    }
+
     await SettingsService.instance.saveLastRead(
       surahName: it['surahName'].toString(),
       ayahNumber: it['verse'] as int,
@@ -167,7 +177,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
         backgroundColor: Theme.of(context).colorScheme.primary,
       ),
     );
-    setState(() => _lastReadKey = _keyFor(it));
+    setState(() => _lastReadKey = key);
   }
 
   void _goHome() => Navigator.popUntil(context, (route) => route.isFirst);
@@ -261,9 +271,12 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                             color: isLastRead ? Theme.of(context).colorScheme.secondaryContainer : null,
                             shape: isLastRead ? RoundedRectangleBorder(side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.5), borderRadius: BorderRadius.circular(12)) : null,
                             margin: const EdgeInsets.only(bottom: 12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _toggleLastRead(it),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Row(
@@ -280,8 +293,8 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                           // BENDERA
                                           IconButton(
                                             icon: Icon(isLastRead ? Icons.flag : Icons.flag_outlined, color: isLastRead ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
-                                            tooltip: 'Tandai Terakhir Dibaca (Jeda di sini)',
-                                            onPressed: () => _saveLastRead(it),
+                                            tooltip: isLastRead ? 'Hapus tanda terakhir baca' : 'Tandai terakhir dibaca',
+                                            onPressed: () => _toggleLastRead(it),
                                           ),
                                           // BOOKMARK - SEKARANG TANPA FutureBuilder, LANGSUNG BISA DIKLIK
                                           IconButton(
@@ -312,7 +325,8 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                     const Divider(),
                                     Text(trans, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: settings.translationFontSize, height: 1.5)),
                                   ],
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
