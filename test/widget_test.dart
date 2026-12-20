@@ -12,7 +12,7 @@ import 'package:khatmilku/main.dart';
 void main() {
   testWidgets('renders app shell', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp(surahs: []));
+    await tester.pumpWidget(const MyApp());
 
     // Verify that our counter starts at 0.
     expect(find.text('Khatamku'), findsOneWidget);

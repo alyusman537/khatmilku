@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../database/app_database.dart';
@@ -10,14 +11,7 @@ class QuranPageScreen extends StatefulWidget {
   final int startPage;
   final int endPage;
   final String label;
-  const QuranPageScreen({
-    super.key,
-    required this.db,
-    required this.startPage,
-    required this.endPage,
-    required this.label,
-  });
-
+  const QuranPageScreen({super.key, required this.db, required this.startPage, required this.endPage, required this.label});
   @override
   State<QuranPageScreen> createState() => _QuranPageScreenState();
 }
@@ -25,6 +19,14 @@ class QuranPageScreen extends StatefulWidget {
 class _QuranPageScreenState extends State<QuranPageScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
+  final ScrollController _scrollController = ScrollController();
+
+  // === PERBAIKAN: Simpan bookmark di Set, bukan FutureBuilder ===
+  // Key: "surahId_verse" contoh "2_255"
+  Set<String> _bookmarkedKeys = {};
+  String? _lastReadKey;
+
+  String _keyFor(Map<String, dynamic> it) => '${it['surahId']}_${it['verse']}';
 
   @override
   void initState() {
@@ -32,19 +34,26 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final raw = await rootBundle.loadString('assets/data/quran.json');
     final decoded = json.decode(raw);
     final List surahs = decoded['surahs'] as List;
-
     final List<Map<String, dynamic>> out = [];
     for (final s in surahs) {
       final surah = Map<String, dynamic>.from(s as Map);
+      final surahId = (surah['id'] as int?) ?? 0;
       for (final a in (surah['ayahs'] as List)) {
         final ayah = Map<String, dynamic>.from(a as Map);
         final page = (ayah['page'] as int?) ?? 0;
         if (page >= widget.startPage && page <= widget.endPage) {
           out.add({
+            'surahId': surahId,
             'surahName': surah['name_latin'],
             'surahArabic': surah['name_arabic'],
             'verse': ayah['verse_number'],
@@ -57,23 +66,97 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
         }
       }
     }
+
+    // === LOAD SEMUA BOOKMARK SEKALI SAJA ===
+    final allBookmarks = await widget.db.select(widget.db.bookmarks).get();
+    final Set<String> keys = {};
+    for (final b in allBookmarks) {
+      keys.add('${b.surahNumber}_${b.ayahNumber}');
+    }
+
+    // === LOAD POSISI TERAKHIR DIBACA ===
+    final settings = SettingsService.instance;
+    await settings.loadLastRead();
+    String? lastKey;
+    if (settings.lastReadSurah.isNotEmpty) {
+      // Cari item yang sama dengan last read
+      for (final it in out) {
+        if (it['surahName'].toString() == settings.lastReadSurah &&
+            it['verse'] == settings.lastReadAyah &&
+            it['page'] == settings.lastReadPage) {
+          lastKey = _keyFor(it);
+          break;
+        }
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _items = out;
+      _bookmarkedKeys = keys;
+      _lastReadKey = lastKey;
       _loading = false;
     });
   }
 
-  void _goHome() {
-    Navigator.popUntil(context, (route) => route.isFirst);
+  // === TOMBOL BOOKMARK - SUDAH DIPERBAIKI ===
+  Future<void> _toggleBookmark(Map<String, dynamic> it) async {
+    final key = _keyFor(it);
+    final surahId = it['surahId'] as int;
+    final verse = it['verse'] as int;
+    final isMarked = _bookmarkedKeys.contains(key);
+
+    if (isMarked) {
+      // Hapus
+      final existing = await (widget.db.select(widget.db.bookmarks)
+            ..where((b) => b.surahNumber.equals(surahId) & b.ayahNumber.equals(verse)))
+          .getSingleOrNull();
+      if (existing != null) {
+        await (widget.db.delete(widget.db.bookmarks)..where((b) => b.id.equals(existing.id))).go();
+      }
+      setState(() => _bookmarkedKeys.remove(key));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bookmark dihapus')));
+    } else {
+      // Tambah
+      await widget.db.into(widget.db.bookmarks).insert(
+            BookmarksCompanion(
+              surahNumber: Value(surahId),
+              surahName: Value(it['surahName'].toString()),
+              ayahNumber: Value(verse),
+              page: Value(it['page'] as int),
+              note: const Value(''),
+              createdAt: Value(DateTime.now()),
+            ),
+          );
+      setState(() => _bookmarkedKeys.add(key));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Bookmark: ${it['surahName']} : $verse')),
+      );
+    }
   }
 
-  void _goSettings() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+  // === TOMBOL BENDERA - TANDAI TERAKHIR DIBACA ===
+  Future<void> _saveLastRead(Map<String, dynamic> it) async {
+    await SettingsService.instance.saveLastRead(
+      surahName: it['surahName'].toString(),
+      ayahNumber: it['verse'] as int,
+      page: it['page'] as int,
+      label: widget.label,
     );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Disimpan! Terakhir dibaca: ${it['surahName']} : ${it['verse']}'),
+        backgroundColor: Colors.green,
+      ),
+    );
+    setState(() => _lastReadKey = _keyFor(it));
   }
+
+  void _goHome() => Navigator.popUntil(context, (route) => route.isFirst);
+  void _goSettings() => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -82,16 +165,8 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
       appBar: AppBar(
         title: Text('${widget.label} • Hal ${widget.startPage}-${widget.endPage}'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.home),
-            tooltip: 'Home / Dashboard',
-            onPressed: _goHome,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Pengaturan',
-            onPressed: _goSettings,
-          ),
+          IconButton(icon: const Icon(Icons.home), tooltip: 'Home / Dashboard', onPressed: _goHome),
+          IconButton(icon: const Icon(Icons.settings), tooltip: 'Pengaturan', onPressed: _goSettings),
         ],
       ),
       body: _loading
@@ -101,14 +176,48 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
               : AnimatedBuilder(
                   animation: settings,
                   builder: (context, _) => ListView.builder(
+                    controller: _scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: _items.length,
+                    itemCount: _items.length + 1,
                     itemBuilder: (context, i) {
+                      if (i == _items.length) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 16, bottom: 32),
+                          child: Column(
+                            children: [
+                              const Divider(),
+                              const SizedBox(height: 8),
+                              const Text('Sudah selesai baca jadwal ini?', style: TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () async {
+                                    await SettingsService.instance.clearLastRead();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Alhamdulillah, jadwal hari ini selesai!'), backgroundColor: Colors.green),
+                                    );
+                                    Navigator.pop(context, true);
+                                  },
+                                  icon: const Icon(Icons.check_circle),
+                                  label: const Text('Tandai Selesai Jadwal Ini'),
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
                       final it = _items[i];
                       final showSurahHeader = i == 0 || _items[i - 1]['surahName'] != it['surahName'];
                       final arab = it['arab']?.toString() ?? '';
                       final latin = it['latin']?.toString() ?? '';
                       final trans = it['trans']?.toString() ?? '';
+                      final key = _keyFor(it);
+                      final isMarked = _bookmarkedKeys.contains(key);
+                      final isLastRead = _lastReadKey == key;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,36 +227,19 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                               padding: const EdgeInsets.only(top: 8, bottom: 12),
                               child: Container(
                                 padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                                decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(10)),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        it['surahName'].toString(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      it['surahArabic'].toString(),
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontFamily: 'Uthmanic',
-                                        fontSize: settings.arabicFontSize * 0.7,
-                                      ),
-                                    ),
+                                    Expanded(child: Text(it['surahName'].toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
+                                    Text(it['surahArabic'].toString(), style: settings.arabicStyle(size: settings.arabicFontSize * 0.7, height: 1.2, color: Colors.white)),
                                   ],
                                 ),
                               ),
                             ),
                           Card(
+                            color: isLastRead ? Colors.amber.shade50 : null,
+                            shape: isLastRead ? RoundedRectangleBorder(side: const BorderSide(color: Colors.amber, width: 1.5), borderRadius: BorderRadius.circular(12)) : null,
                             margin: const EdgeInsets.only(bottom: 12),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
@@ -157,48 +249,47 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      CircleAvatar(radius: 15, child: Text('${it['verse']}')),
-                                      Text(
-                                        'Juz ${it['juz']} • Hal ${it['page']}',
-                                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                      Row(children: [
+                                        CircleAvatar(radius: 15, child: Text('${it['verse']}')),
+                                        const SizedBox(width: 8),
+                                        Text('Juz ${it['juz']} • Hal ${it['page']}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                      ]),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          // BENDERA
+                                          IconButton(
+                                            icon: Icon(isLastRead ? Icons.flag : Icons.flag_outlined, color: isLastRead ? Colors.orange : Colors.grey),
+                                            tooltip: 'Tandai Terakhir Dibaca (Jeda di sini)',
+                                            onPressed: () => _saveLastRead(it),
+                                          ),
+                                          // BOOKMARK - SEKARANG TANPA FutureBuilder, LANGSUNG BISA DIKLIK
+                                          IconButton(
+                                            icon: Icon(isMarked ? Icons.bookmark : Icons.bookmark_border, color: isMarked ? Colors.green : Colors.grey),
+                                            tooltip: 'Bookmark ayat ini',
+                                            onPressed: () => _toggleBookmark(it),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
-                                  // === ARAB - FONT UTHMANIC + SIZE ===
-                                  Text(
-                                    arab,
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontFamily: 'Uthmanic',
-                                      fontSize: settings.arabicFontSize,
-                                      height: 1.9,
+                                  if (isLastRead)
+                                    Container(
+                                      margin: const EdgeInsets.only(top: 8, bottom: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(8)),
+                                      child: const Row(children: [Icon(Icons.flag, size: 16, color: Colors.orange), SizedBox(width: 6), Text('Terakhir dibaca sampai sini', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown))]),
                                     ),
-                                  ),
-                                  // === LATIN - HIDE / UNHIDE + SIZE ===
+                                  const SizedBox(height: 10),
+                                  Text(arab, textAlign: TextAlign.right, style: settings.arabicStyle()),
                                   if (latin.isNotEmpty && settings.showLatin) ...[
                                     const SizedBox(height: 8),
-                                    Text(
-                                      latin,
-                                      style: TextStyle(
-                                        fontStyle: FontStyle.italic,
-                                        color: Colors.green,
-                                        fontSize: settings.latinFontSize,
-                                      ),
-                                    ),
+                                    Text(latin, style: TextStyle(fontStyle: FontStyle.italic, color: Colors.green, fontSize: settings.latinFontSize)),
                                   ],
-                                  // === TERJEMAHAN - HIDE / UNHIDE + SIZE ===
                                   if (trans.isNotEmpty && settings.showTranslation) ...[
                                     const SizedBox(height: 8),
                                     const Divider(),
-                                    Text(
-                                      trans,
-                                      style: TextStyle(
-                                        color: Colors.grey[700],
-                                        fontSize: settings.translationFontSize,
-                                        height: 1.5,
-                                      ),
-                                    ),
+                                    Text(trans, style: TextStyle(color: Colors.grey[700], fontSize: settings.translationFontSize, height: 1.5)),
                                   ],
                                 ],
                               ),

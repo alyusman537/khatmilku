@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../database/app_database.dart';
 import 'quran_detail_screen.dart';
 import 'settings_screen.dart';
+import '../services/settings_service.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final AppDatabase db;
@@ -43,7 +44,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         list = decoded;
       }
 
-      final surahs = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final surahs = list
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
       setState(() {
         _surahs = surahs;
         _filtered = surahs;
@@ -52,9 +55,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     } catch (e) {
       setState(() => _isLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal load quran.json: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal load quran.json: $e')));
     }
   }
 
@@ -106,57 +109,66 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: _onSearch,
-              decoration: const InputDecoration(
-                hintText: 'Cari surah... misal: Al-Faatiha / 1',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+      body: AnimatedBuilder(
+        animation: SettingsService.instance,
+        builder: (context, _) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextField(
+                controller: _searchCtrl,
+                onChanged: _onSearch,
+                decoration: const InputDecoration(
+                  hintText: 'Cari surah... misal: Al-Faatiha / 1',
+                  prefixIcon: Icon(Icons.search),
+                  border: OutlineInputBorder(),
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: _filtered.isEmpty
-                ? const Center(child: Text('Surah tidak ditemukan'))
-                : ListView.builder(
-                    itemCount: _filtered.length,
-                    itemBuilder: (context, i) {
-                      final s = _filtered[i];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.green.shade50,
-                          child: Text(
-                            '${s['id']}',
+            Expanded(
+              child: _filtered.isEmpty
+                  ? const Center(child: Text('Surah tidak ditemukan'))
+                  : ListView.builder(
+                      itemCount: _filtered.length,
+                      itemBuilder: (context, i) {
+                        final s = _filtered[i];
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.green.shade50,
+                            child: Text(
+                              '${s['id']}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            s['name_latin']?.toString() ?? '-',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                        ),
-                        title: Text(
-                          s['name_latin']?.toString() ?? '-',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${s['name_translation'] ?? ''} • ${s['total_verses'] ?? 0} ayat • ${s['revelation_place'] ?? ''}',
-                        ),
-                        trailing: Text(
-                          s['name_arabic']?.toString() ?? '',
-                          style: const TextStyle(fontSize: 20),
-                        ),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => QuranDetailScreen(db: widget.db, surah: s),
+                          subtitle: Text(
+                            '${s['name_translation'] ?? ''} • ${s['total_verses'] ?? 0} ayat • ${s['revelation_place'] ?? ''}',
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                          trailing: Text(
+                            s['name_arabic']?.toString() ?? '',
+                            style: SettingsService.instance.arabicStyle(
+                              size: 22,
+                              height: 1.2,
+                            ),
+                          ),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  QuranDetailScreen(db: widget.db, surah: s),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

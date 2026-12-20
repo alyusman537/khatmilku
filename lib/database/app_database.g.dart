@@ -62,7 +62,8 @@ class $BookmarksTable extends Bookmarks
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
@@ -83,7 +84,8 @@ class $BookmarksTable extends Bookmarks
     aliasedName,
     false,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -142,8 +144,6 @@ class $BookmarksTable extends Bookmarks
         _pageMeta,
         page.isAcceptableOrUnknown(data['page']!, _pageMeta),
       );
-    } else if (isInserting) {
-      context.missing(_pageMeta);
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -156,8 +156,6 @@ class $BookmarksTable extends Bookmarks
         _createdAtMeta,
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
     }
     return context;
   }
@@ -368,14 +366,12 @@ class BookmarksCompanion extends UpdateCompanion<Bookmark> {
     required int surahNumber,
     required String surahName,
     required int ayahNumber,
-    required int page,
+    this.page = const Value.absent(),
     this.note = const Value.absent(),
-    required DateTime createdAt,
+    this.createdAt = const Value.absent(),
   }) : surahNumber = Value(surahNumber),
        surahName = Value(surahName),
-       ayahNumber = Value(ayahNumber),
-       page = Value(page),
-       createdAt = Value(createdAt);
+       ayahNumber = Value(ayahNumber);
   static Insertable<Bookmark> custom({
     Expression<int>? id,
     Expression<int>? surahNumber,
@@ -1662,9 +1658,9 @@ typedef $$BookmarksTableCreateCompanionBuilder =
       required int surahNumber,
       required String surahName,
       required int ayahNumber,
-      required int page,
+      Value<int> page,
       Value<String> note,
-      required DateTime createdAt,
+      Value<DateTime> createdAt,
     });
 typedef $$BookmarksTableUpdateCompanionBuilder =
     BookmarksCompanion Function({
@@ -1852,9 +1848,9 @@ class $$BookmarksTableTableManager
                 required int surahNumber,
                 required String surahName,
                 required int ayahNumber,
-                required int page,
+                Value<int> page = const Value.absent(),
                 Value<String> note = const Value.absent(),
-                required DateTime createdAt,
+                Value<DateTime> createdAt = const Value.absent(),
               }) => BookmarksCompanion.insert(
                 id: id,
                 surahNumber: surahNumber,

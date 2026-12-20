@@ -14,7 +14,6 @@ class SettingsService extends ChangeNotifier {
   double latinFontSize = 13;
   double translationFontSize = 14;
 
-  // === BARU: PILIH FONT ARAB ===
   // 'Amiri Quran' atau 'Scheherazade New'
   String arabicFont = 'Amiri Quran';
 
@@ -24,7 +23,6 @@ class SettingsService extends ChangeNotifier {
     showLatin = prefs.getBool('showLatin') ?? true;
     final theme = prefs.getString('themeMode') ?? 'light';
     themeMode = theme == 'dark' ? ThemeMode.dark : ThemeMode.light;
-
     arabicFontSize = prefs.getDouble('arabicFontSize') ?? 26;
     latinFontSize = prefs.getDouble('latinFontSize') ?? 13;
     translationFontSize = prefs.getDouble('translationFontSize') ?? 14;
@@ -46,7 +44,10 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;
-    (await SharedPreferences.getInstance()).setString('themeMode', mode == ThemeMode.dark ? 'dark' : 'light');
+    (await SharedPreferences.getInstance()).setString(
+      'themeMode',
+      mode == ThemeMode.dark ? 'dark' : 'light',
+    );
     notifyListeners();
   }
 
@@ -68,7 +69,6 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // === BARU: GANTI FONT ===
   Future<void> setArabicFont(String font) async {
     arabicFont = font;
     (await SharedPreferences.getInstance()).setString('arabicFont', font);
@@ -81,13 +81,81 @@ class SettingsService extends ChangeNotifier {
     await setTranslationFontSize(14);
   }
 
-  // === HELPER: AMBIL STYLE ARAB SESUAI PILIHAN ===
-  TextStyle arabicStyle({double? size, double height = 1.9, Color? color}) {
+  // === SATU-SATUNYA CARA AMBIL FONT ARAB DI SEMUA HALAMAN ===
+  TextStyle arabicStyle({
+    double? size,
+    double height = 1.9,
+    Color? color,
+    FontWeight? fontWeight,
+  }) {
     final s = size ?? arabicFontSize;
     if (arabicFont == 'Scheherazade New') {
-      return GoogleFonts.scheherazadeNew(fontSize: s, height: height, color: color);
+      return GoogleFonts.scheherazadeNew(
+        fontSize: s,
+        height: height,
+        color: color,
+        fontWeight: fontWeight,
+      );
     }
-    // Default: Amiri Quran
-    return GoogleFonts.amiriQuran(fontSize: s, height: height, color: color);
+    return GoogleFonts.amiriQuran(
+      fontSize: s,
+      height: height,
+      color: color,
+      fontWeight: fontWeight,
+    );
+  }
+
+  // === TERAKHIR DIBACA - KHATAMAN ===
+  String lastReadLabel = '';
+  String lastReadSurah = '';
+  int lastReadAyah = 0;
+  int lastReadPage = 0;
+  String lastReadJadwalLabel = '';
+
+  Future<void> saveLastRead({
+    required String surahName,
+    required int ayahNumber,
+    required int page,
+    required String label,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lastRead_surah', surahName);
+    await prefs.setInt('lastRead_ayah', ayahNumber);
+    await prefs.setInt('lastRead_page', page);
+    await prefs.setString('lastRead_label', label);
+    lastReadSurah = surahName;
+    lastReadAyah = ayahNumber;
+    lastReadPage = page;
+    lastReadJadwalLabel = label;
+    lastReadLabel = '$surahName : $ayahNumber • Hal $page';
+    notifyListeners();
+  }
+
+  Future<void> loadLastRead() async {
+    final prefs = await SharedPreferences.getInstance();
+    lastReadSurah = prefs.getString('lastRead_surah') ?? '';
+    lastReadAyah = prefs.getInt('lastRead_ayah') ?? 0;
+    lastReadPage = prefs.getInt('lastRead_page') ?? 0;
+    lastReadJadwalLabel = prefs.getString('lastRead_label') ?? '';
+    if (lastReadSurah.isNotEmpty) {
+      lastReadLabel = '$lastReadSurah : $lastReadAyah • Hal $lastReadPage';
+    } else {
+      lastReadLabel = '';
+    }
+    notifyListeners();
+  }
+
+  Future<void> clearLastRead() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('lastRead_surah');
+    await prefs.remove('lastRead_ayah');
+    await prefs.remove('lastRead_page');
+    await prefs.remove('lastRead_label');
+    lastReadSurah = '';
+    lastReadAyah = 0;
+    lastReadPage = 0;
+    lastReadJadwalLabel = '';
+    lastReadLabel = '';
+    notifyListeners();
   }
 }

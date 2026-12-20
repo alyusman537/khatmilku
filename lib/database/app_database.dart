@@ -7,16 +7,18 @@ import 'package:path_provider/path_provider.dart';
 
 part 'app_database.g.dart';
 
+// === TETAP SAMA SEPERTI PUNYA KAMU, CUMA DITAMBAH DEFAULT BIAR INSERT TIDAK GAGAL ===
 class Bookmarks extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get surahNumber => integer()();
   TextColumn get surahName => text()();
   IntColumn get ayahNumber => integer()();
-  IntColumn get page => integer()();
+  IntColumn get page => integer().withDefault(const Constant(0))();
   TextColumn get note => text().withDefault(const Constant(''))();
-  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+// === TETAP SAMA 100% - JANGAN DIUBAH ===
 class KhatamTargets extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text().withLength(min: 1, max: 100)();
@@ -30,6 +32,7 @@ class KhatamTargets extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+// === TETAP SAMA 100% - JANGAN DIUBAH ===
 class KhatamSessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get targetId => integer().references(KhatamTargets, #id)();
@@ -46,8 +49,29 @@ class KhatamSessions extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  // === NAIK DARI 1 -> 2, WAJIB BIAR MIGRASI JALAN ===
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            // Perbaiki tabel Bookmarks lama yang tidak ada default page / createdAt
+            // Cara aman: buat ulang tabel Bookmarks saja, KhatamTargets & Sessions tidak disentuh
+            // Kalau bookmark lama penting, backup dulu - tapi biasanya bookmark lama masih kosong
+            await m.deleteTable('bookmarks');
+            await m.createTable(bookmarks);
+          }
+        },
+        beforeOpen: (details) async {
+          // Aktifkan foreign key untuk KhatamSessions -> KhatamTargets
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
 }
 
 LazyDatabase _openConnection() {

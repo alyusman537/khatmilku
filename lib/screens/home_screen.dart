@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
-import '../database/app_database.dart';
-import '../services/khatam_service.dart';
-import 'create_target_screen.dart';
+import '../database/app_database.dart' hide KhatamTarget;
+import '../models/khatam_target.dart';
+import '../services/progress_service.dart';
+import '../services/settings_service.dart';
+import 'quran_page_screen.dart';
 import 'quran_reader_screen.dart';
 import 'bookmark_screen.dart';
 import 'settings_screen.dart';
-import 'quran_page_screen.dart';
+// === SESUAIKAN NAMA FILE PEMBUAT JADWAL KAMU ===
+// Kalau file kamu namanya beda, ganti baris di bawah ini.
+// Misal file kamu: create_target_screen.dart -> ganti importnya
+import 'create_target_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final AppDatabase db;
@@ -16,373 +21,336 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final KhatamService _service;
-  KhatamTarget? _target;
-  List<KhatamSession> _todaySessions = [];
+  // === DARI KODE LAMA - JANGAN DIHAPUS ===
+  KhatamTarget? _currentTarget;
   double _progress = 0;
-  bool _isLoading = true;
-  int _currentDay = 1;
+  String _penilaian = '';
+  int _sisaHari = 0;
+  int _sisaHalaman = 0;
+  int _streak = 0;
+  bool _loadingTarget = true;
 
   @override
   void initState() {
     super.initState();
-    _service = KhatamService(widget.db);
-    _loadData();
+    SettingsService.instance.loadLastRead();
+    _loadCurrentTarget();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-
-    final target = await _service.getActiveTarget();
-    List<KhatamSession> sessions = [];
-    double progress = 0;
-    int dayNumber = 1;
-
+  // === DARI KODE LAMA ===
+  Future<void> _loadCurrentTarget() async {
+    final target = await ProgressService.getCurrentTarget();
+    if (!mounted) return;
     if (target != null) {
-      final today = DateTime.now();
-      final start = DateTime(target.startDate.year, target.startDate.month, target.startDate.day);
-      final now = DateTime(today.year, today.month, today.day);
-      dayNumber = now.difference(start).inDays + 1;
-
-      if (dayNumber < 1) dayNumber = 1;
-      if (dayNumber > target.totalDays) dayNumber = target.totalDays;
-
-      sessions = await _service.getTodaySessions(target.id, dayNumber);
-      progress = await _service.getProgress(target.id);
+      setState(() {
+        _currentTarget = target;
+        _progress = ProgressService.calculateProgress(target);
+        _penilaian = ProgressService.getPenilaian(_progress, target);
+        _sisaHari = ProgressService.getSisaHari(target);
+        _sisaHalaman = ProgressService.getSisaHalaman(target);
+        _streak = ProgressService.getStreak(target);
+        _loadingTarget = false;
+      });
+    } else {
+      setState(() {
+        _currentTarget = null;
+        _loadingTarget = false;
+      });
     }
-
-    if (!mounted) return;
-    setState(() {
-      _target = target;
-      _todaySessions = sessions;
-      _progress = progress;
-      _currentDay = dayNumber;
-      _isLoading = false;
-    });
   }
 
-  // === CHECK / UNCHECK ===
-  Future<void> _toggleSession(KhatamSession session) async {
-    await _service.toggleSession(session);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(session.status == 'SELESAI'
-            ? 'Dibatalkan: ${session.sessionLabel}'
-            : 'Alhamdulillah! ${session.sessionLabel} selesai - Hal ${session.startPage}-${session.endPage}'),
-      ),
-    );
-    _loadData();
-  }
-
-  // === BACA HALAMAN SESI ===
-  void _readPage(KhatamSession session) {
+  void _openLanjutBaca() {
+    final settings = SettingsService.instance;
+    if (settings.lastReadPage == 0) return;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => QuranPageScreen(
           db: widget.db,
-          startPage: session.startPage,
-          endPage: session.endPage,
-          label: session.sessionLabel,
+          startPage: settings.lastReadPage,
+          endPage: settings.lastReadPage,
+          label: 'Lanjut Baca - ${settings.lastReadJadwalLabel}',
         ),
       ),
-    );
+    ).then((_) => _loadCurrentTarget());
   }
 
-  Future<void> _goToCreate() async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => CreateTargetScreen(db: widget.db)),
-    );
-    if (result == true) _loadData();
-  }
-
-  void _goToQuran() {
+  void _openJadwal(String label, int startPage, int endPage) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db)),
-    );
+      MaterialPageRoute(
+        builder: (_) => QuranPageScreen(
+          db: widget.db,
+          startPage: startPage,
+          endPage: endPage,
+          label: label,
+        ),
+      ),
+    ).then((_) => _loadCurrentTarget());
   }
 
-  void _goToBookmark() {
-    Navigator.push(
+  // === TOMBOL BUAT JADWAL - YANG HILANG KEMARIN ===
+  Future<void> _openBuatJadwal() async {
+    final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db)),
+      MaterialPageRoute(
+        builder: (_) => CreateKhatamTargetScreen(db: widget.db),
+      ),
     );
-  }
-
-  void _goToSettings() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-    );
+    // Kalau user berhasil buat jadwal, reload progress
+    if (result == true) {
+      _loadCurrentTarget();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    // === KONDISI 1: BELUM ADA TARGET ===
-    if (_target == null) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Khatmilku'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.menu_book),
-              onPressed: _goToQuran,
-              tooltip: 'Baca Qur\'an',
-            ),
-            IconButton(
-              icon: const Icon(Icons.bookmark),
-              onPressed: _goToBookmark,
-              tooltip: 'Bookmark',
-            ),
-            IconButton(
-              icon: const Icon(Icons.settings),
-              onPressed: _goToSettings,
-              tooltip: 'Pengaturan',
-            ),
-          ],
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.menu_book, size: 80, color: Colors.green),
-                const SizedBox(height: 16),
-                const Text(
-                  'Belum ada target khatam',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Yuk buat target pertama kamu dan mulai perjalanan khatam Al-Qur\'an.',
-                  style: TextStyle(color: Colors.grey[600]),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: _goToCreate,
-                  icon: const Icon(Icons.add),
-                  label: const Text('BUAT TARGET BARU'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _goToQuran,
-                  icon: const Icon(Icons.menu_book),
-                  label: const Text('BACA AL-QUR\'AN'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _goToBookmark,
-                  icon: const Icon(Icons.bookmark),
-                  label: const Text('LIHAT BOOKMARK'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _goToSettings,
-                  icon: const Icon(Icons.settings),
-                  label: const Text('PENGATURAN'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // === KONDISI 2: ADA TARGET ===
-    final target = _target!;
-    final doneCount = _todaySessions.where((s) => s.status == 'SELESAI').length;
+    final settings = SettingsService.instance;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Khatmilku'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.menu_book),
-            onPressed: _goToQuran,
-            tooltip: 'Baca Qur\'an',
-          ),
-          IconButton(
             icon: const Icon(Icons.bookmark),
-            onPressed: _goToBookmark,
             tooltip: 'Bookmark',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db)),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: _goToSettings,
             tooltip: 'Pengaturan',
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: _goToCreate,
-            tooltip: 'Target Baru',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // --- HEADER CARD ---
-            Card(
-              color: Colors.green,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openBuatJadwal,
+        icon: const Icon(Icons.add),
+        label: const Text('Buat Jadwal'),
+        backgroundColor: Colors.green,
+      ),
+      body: AnimatedBuilder(
+        animation: settings,
+        builder: (context, _) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // === HEADER ===
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.green,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      target.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Hari $_currentDay dari ${target.totalDays} • $doneCount/${_todaySessions.length} sesi hari ini',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 12),
-                    LinearProgressIndicator(
-                      value: _progress,
-                      backgroundColor: Colors.white30,
-                      color: Colors.white,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                    const Text('Assalamualaikum,', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                    const Text('Semangat Khatam!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text(
-                      'Progress total: ${(_progress * 100).toStringAsFixed(1)}%',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
+                    Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: Colors.white)),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-            // --- JUDUL CHECKLIST ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Jadwal Hari Ini',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Chip(
-                  label: Text('Hari $_currentDay'),
-                  backgroundColor: Colors.green.shade50,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // --- CHECKLIST SESI + UNCHECK + BACA HALAMAN ---
-            if (_todaySessions.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Tidak ada jadwal hari ini. Kamu sudah selesai atau target belum dimulai.'),
-                ),
-              )
-            else
-              ..._todaySessions.map((session) {
-                final isDone = session.status == 'SELESAI';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
+              // === 1. PROGRES JADWAL KHATAMAN - DARI KODE LAMA, DIKEMBALIKAN ===
+              if (_loadingTarget)
+                const Card(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())))
+              else if (_currentTarget != null)
+                Column(
+                  children: [
+                    Card(
+                      elevation: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          children: [
+                            Text(_currentTarget!.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(value: _progress, backgroundColor: Colors.grey[200], color: Colors.blue),
+                            const SizedBox(height: 8),
+                            Text('${(_progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 8),
+                            Text('Sisa: $_sisaHari Hari | Sisa: $_sisaHalaman Halaman | Streak: $_streak Hari'),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: _openLanjutBaca,
+                                    icon: const Icon(Icons.play_arrow, size: 18),
+                                    label: const Text('Lanjut Membaca'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))),
+                                    icon: const Icon(Icons.bookmark, size: 18),
+                                    label: const Text('Bookmark Saya'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      elevation: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          children: [
+                            const Text('Penilaian', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 8),
+                            Text(_penilaian, style: const TextStyle(fontSize: 16, color: Colors.blue), textAlign: TextAlign.center),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                )
+              else
+                // === KALAU BELUM ADA TARGET - TAMPILKAN TOMBOL BUAT JADWAL ===
+                Card(
+                  color: Colors.blue.shade50,
                   child: Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        CheckboxListTile(
-                          value: isDone,
-                          onChanged: (_) => _toggleSession(session),
-                          title: Text(
-                            '${session.sessionLabel} • Hal ${session.startPage} - ${session.endPage}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              decoration: isDone ? TextDecoration.lineThrough : null,
-                              color: isDone ? Colors.grey : null,
-                            ),
-                          ),
-                          subtitle: Text(
-                            isDone
-                                ? 'Selesai ✓ • Tap checkbox untuk batalkan / uncheck'
-                                : '${session.endPage - session.startPage + 1} halaman • Tap checkbox untuk selesaikan',
-                          ),
-                          secondary: CircleAvatar(
-                            backgroundColor: isDone ? Colors.green : Colors.grey.shade200,
-                            child: Icon(
-                              isDone ? Icons.check : Icons.book,
-                              color: isDone ? Colors.white : Colors.grey,
-                            ),
-                          ),
-                          controlAffinity: ListTileControlAffinity.trailing,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _readPage(session),
-                              icon: const Icon(Icons.menu_book, size: 18),
-                              label: Text(isDone
-                                  ? 'BACA ULANG HAL ${session.startPage}-${session.endPage}'
-                                  : 'BACA HAL ${session.startPage}-${session.endPage}'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isDone ? Colors.grey.shade200 : Colors.green,
-                                foregroundColor: isDone ? Colors.black87 : Colors.white,
-                              ),
-                            ),
+                        const Icon(Icons.flag_outlined, size: 48, color: Colors.blue),
+                        const SizedBox(height: 8),
+                        const Text('Belum ada target khatam', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        const Text('Buat jadwal khatamanmu sekarang agar progres tercatat', textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: _openBuatJadwal,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Buat Jadwal Khatam'),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                           ),
                         ),
                       ],
                     ),
                   ),
-                );
-              }),
-
-            const SizedBox(height: 20),
-            if (doneCount == _todaySessions.length && _todaySessions.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade200),
                 ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.celebration, color: Colors.orange),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'MasyaAllah! Target hari ini tuntas. Besok lanjut lagi ya!',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+              const SizedBox(height: 8),
+
+              // === 2. LANJUTKAN BACAAN TERAKHIR (BENDERA) ===
+              AnimatedBuilder(
+                animation: SettingsService.instance,
+                builder: (context, _) {
+                  final last = SettingsService.instance.lastReadLabel;
+                  if (last.isEmpty) return const SizedBox.shrink();
+                  return Card(
+                    color: Colors.orange.shade50,
+                    shape: RoundedRectangleBorder(side: const BorderSide(color: Colors.orange, width: 1), borderRadius: BorderRadius.circular(12)),
+                    child: ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: Colors.orange, borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.flag, color: Colors.white),
+                      ),
+                      title: const Text('Lanjutkan Bacaan Terakhir', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text('$last\n${SettingsService.instance.lastReadJadwalLabel}'),
+                      isThreeLine: true,
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: _openLanjutBaca,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // === 3. MENU CEPAT ===
+              const Text('Menu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Card(
+                      child: InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))),
+                        child: const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Column(children: [Icon(Icons.menu_book, color: Colors.green, size: 32), SizedBox(height: 8), Text('Baca Qur\'an', style: TextStyle(fontWeight: FontWeight.bold))]),
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Card(
+                      child: InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))),
+                        child: const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Column(children: [Icon(Icons.bookmark, color: Colors.orange, size: 32), SizedBox(height: 8), Text('Bookmark', style: TextStyle(fontWeight: FontWeight.bold))]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Card(
+                      child: InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                        child: const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Column(children: [Icon(Icons.settings, color: Colors.blue, size: 32), SizedBox(height: 8), Text('Pengaturan', style: TextStyle(fontWeight: FontWeight.bold))]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
+              const SizedBox(height: 20),
+
+              // === 4. JADWAL KHATAMAN - JUZ ===
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Jadwal Khataman', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text('30 Juz • 604 Hal', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _jadwalTile(title: 'Juz 1', subtitle: 'Al-Fatihah - Al-Baqarah • Hal 1 - 21', onTap: () => _openJadwal('Juz 1', 1, 21)),
+              _jadwalTile(title: 'Juz 2', subtitle: 'Al-Baqarah • Hal 22 - 41', onTap: () => _openJadwal('Juz 2', 22, 41)),
+              _jadwalTile(title: 'Juz 3', subtitle: 'Al-Baqarah - Ali Imran • Hal 42 - 61', onTap: () => _openJadwal('Juz 3', 42, 61)),
+              _jadwalTile(title: 'Juz 30', subtitle: 'An-Naba - An-Nas • Hal 582 - 604', onTap: () => _openJadwal('Juz 30', 582, 604)),
+
+              const SizedBox(height: 80), // ruang untuk FAB
+              const Center(child: Text('Khatmilku • Semoga istiqomah', style: TextStyle(color: Colors.grey, fontSize: 12))),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _jadwalTile({required String title, required String subtitle, required VoidCallback onTap}) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(backgroundColor: Colors.green.shade100, child: const Icon(Icons.book, color: Colors.green)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
       ),
     );
   }
