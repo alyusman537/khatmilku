@@ -135,7 +135,7 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
                           Row(children: [
                             CircleAvatar(radius: 16, child: Text('$verseNumber')),
                             const SizedBox(width: 8),
-                            Text('Juz $juz • Hal $page', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                            Text('Juz $juz • Hal $page', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                           ]),
                           FutureBuilder<bool>(
                             future: _isBookmarked(verseNumber),
@@ -144,7 +144,7 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
                               return GestureDetector(
                                 onLongPress: () => _toggleBookmark(ayah, askNote: true),
                                 child: IconButton(
-                                  icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: marked ? Colors.green : Colors.grey),
+                                  icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: marked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
                                   tooltip: 'Bookmark (tahan untuk catatan)',
                                   onPressed: () => _toggleBookmark(ayah),
                                 ),
@@ -157,12 +157,12 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
                       Text(arab, textAlign: TextAlign.right, style: settings.arabicStyle()),
                       if (latin.isNotEmpty && settings.showLatin) ...[
                         const SizedBox(height: 10),
-                        Text(latin, style: TextStyle(fontStyle: FontStyle.italic, color: Colors.green, fontSize: settings.latinFontSize)),
+                        Text(latin, style: TextStyle(fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.primary, fontSize: settings.latinFontSize)),
                       ],
                       if (trans.isNotEmpty && settings.showTranslation) ...[
                         const SizedBox(height: 8),
                         const Divider(),
-                        Text(trans, style: TextStyle(color: Colors.grey[700], fontSize: settings.translationFontSize, height: 1.5)),
+                        Text(trans, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: settings.translationFontSize, height: 1.5)),
                       ],
                     ],
                   ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../database/app_database.dart';
 import '../services/settings_service.dart';
+import '../theme/app_colors.dart';
 import 'settings_screen.dart';
 
 class QuranPageScreen extends StatefulWidget {
@@ -163,7 +164,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Disimpan! Terakhir dibaca: ${it['surahName']} : ${it['verse']}'),
-        backgroundColor: Colors.green,
+        backgroundColor: Theme.of(context).colorScheme.primary,
       ),
     );
     setState(() => _lastReadKey = _keyFor(it));
@@ -215,13 +216,13 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                     }
                                     if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Alhamdulillah, sesi ini ditandai selesai!'), backgroundColor: Colors.green),
+                                      SnackBar(content: const Text('Alhamdulillah, sesi ini ditandai selesai!'), backgroundColor: Theme.of(context).colorScheme.primary),
                                     );
                                     Navigator.pop(context, true);
                                   },
                                   icon: const Icon(Icons.check_circle),
                                   label: Text(widget.sessionId != null ? 'Tandai Sesi Selesai' : 'Selesai'),
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                                  style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
                                 ),
                               ),
                             ],
@@ -246,19 +247,19 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                               padding: const EdgeInsets.only(top: 8, bottom: 12),
                               child: Container(
                                 padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(10)),
+                                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(10)),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(child: Text(it['surahName'].toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
-                                    Text(it['surahArabic'].toString(), style: settings.arabicStyle(size: settings.arabicFontSize * 0.7, height: 1.2, color: Colors.white)),
+                                    Expanded(child: Text(it['surahName'].toString(), style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontWeight: FontWeight.bold, fontSize: 16))),
+                                    Text(it['surahArabic'].toString(), style: settings.arabicStyle(size: settings.arabicFontSize * 0.7, height: 1.2, color: Theme.of(context).colorScheme.onPrimary)),
                                   ],
                                 ),
                               ),
                             ),
                           Card(
-                            color: isLastRead ? Colors.amber.shade50 : null,
-                            shape: isLastRead ? RoundedRectangleBorder(side: const BorderSide(color: Colors.amber, width: 1.5), borderRadius: BorderRadius.circular(12)) : null,
+                            color: isLastRead ? Theme.of(context).colorScheme.secondaryContainer : null,
+                            shape: isLastRead ? RoundedRectangleBorder(side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.5), borderRadius: BorderRadius.circular(12)) : null,
                             margin: const EdgeInsets.only(bottom: 12),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
@@ -271,20 +272,20 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                       Row(children: [
                                         CircleAvatar(radius: 15, child: Text('${it['verse']}')),
                                         const SizedBox(width: 8),
-                                        Text('Juz ${it['juz']} • Hal ${it['page']}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                        Text('Juz ${it['juz']} • Hal ${it['page']}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                                       ]),
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           // BENDERA
                                           IconButton(
-                                            icon: Icon(isLastRead ? Icons.flag : Icons.flag_outlined, color: isLastRead ? Colors.orange : Colors.grey),
+                                            icon: Icon(isLastRead ? Icons.flag : Icons.flag_outlined, color: isLastRead ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
                                             tooltip: 'Tandai Terakhir Dibaca (Jeda di sini)',
                                             onPressed: () => _saveLastRead(it),
                                           ),
                                           // BOOKMARK - SEKARANG TANPA FutureBuilder, LANGSUNG BISA DIKLIK
                                           IconButton(
-                                            icon: Icon(isMarked ? Icons.bookmark : Icons.bookmark_border, color: isMarked ? Colors.green : Colors.grey),
+                                            icon: Icon(isMarked ? Icons.bookmark : Icons.bookmark_border, color: isMarked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
                                             tooltip: 'Bookmark ayat ini (tahan untuk tambah catatan)',
                                             onPressed: () => _toggleBookmark(it),
                                             onLongPress: () => _toggleBookmark(it, askNote: true),
@@ -297,19 +298,19 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                     Container(
                                       margin: const EdgeInsets.only(top: 8, bottom: 4),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(8)),
-                                      child: const Row(children: [Icon(Icons.flag, size: 16, color: Colors.orange), SizedBox(width: 6), Text('Terakhir dibaca sampai sini', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown))]),
+                                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(8), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2))),
+                                      child: Row(children: [Icon(Icons.flag, size: 16, color: Theme.of(context).colorScheme.primary), const SizedBox(width: 6), Text('Terakhir dibaca sampai sini', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface))]),
                                     ),
                                   const SizedBox(height: 10),
                                   Text(arab, textAlign: TextAlign.right, style: settings.arabicStyle()),
                                   if (latin.isNotEmpty && settings.showLatin) ...[
                                     const SizedBox(height: 8),
-                                    Text(latin, style: TextStyle(fontStyle: FontStyle.italic, color: Colors.green, fontSize: settings.latinFontSize)),
+                                    Text(latin, style: TextStyle(fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.primary, fontSize: settings.latinFontSize)),
                                   ],
                                   if (trans.isNotEmpty && settings.showTranslation) ...[
                                     const SizedBox(height: 8),
                                     const Divider(),
-                                    Text(trans, style: TextStyle(color: Colors.grey[700], fontSize: settings.translationFontSize, height: 1.5)),
+                                    Text(trans, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: settings.translationFontSize, height: 1.5)),
                                   ],
                                 ],
                               ),

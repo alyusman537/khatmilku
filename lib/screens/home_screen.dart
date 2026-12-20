@@ -8,6 +8,7 @@ import 'quran_page_screen.dart';
 import 'quran_reader_screen.dart';
 import 'settings_screen.dart';
 import 'target_schedule_screen.dart';
+import '../theme/app_colors.dart';
 
 class HomeScreen extends StatefulWidget {
   final AppDatabase db;
@@ -140,6 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
               animation: settings,
               builder: (context, _) {
                 final p = _progress;
+                final scheme = Theme.of(context).colorScheme;
                 return RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
@@ -147,21 +149,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(16)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Assalamualaikum,', style: TextStyle(color: Colors.white70, fontSize: 14)),
-                          const Text('Semangat Khatam!', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                          Text('Assalamualaikum,', style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.8), fontSize: 14)),
+                          Text('Semangat Khatam!', style: TextStyle(color: scheme.onPrimary, fontSize: 22, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
-                          Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: Colors.white)),
+                          Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: scheme.onPrimary)),
                         ]),
                       ),
                       const SizedBox(height: 16),
                       Row(children: [
-                        Expanded(child: _menuCard(icon: Icons.menu_book, color: Colors.green, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
+                        Expanded(child: _menuCard(icon: Icons.menu_book, color: scheme.primary, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
                         const SizedBox(width: 12),
-                        Expanded(child: _menuCard(icon: Icons.bookmark, color: Colors.orange, label: 'Bookmark', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))))),
+                        Expanded(child: _menuCard(icon: Icons.bookmark, color: scheme.primary, label: 'Bookmark', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))))),
                         const SizedBox(width: 12),
-                        Expanded(child: _menuCard(icon: Icons.event_note, color: Colors.blue, label: 'Jadwal', onTap: _openJadwal)),
+                        Expanded(child: _menuCard(icon: Icons.event_note, color: scheme.primary, label: 'Jadwal', onTap: _openJadwal)),
                       ]),
                       const SizedBox(height: 16),
                       if (p != null) ...[
@@ -174,13 +176,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Expanded(child: Text(p.target.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
                                 IconButton(onPressed: _openJadwal, icon: const Icon(Icons.chevron_right), tooltip: 'Lihat jadwal'),
                               ]),
-                              LinearProgressIndicator(value: p.percent, minHeight: 8, backgroundColor: Colors.grey[200], color: Colors.green),
+                              LinearProgressIndicator(value: p.percent, minHeight: 8, backgroundColor: scheme.secondaryContainer, color: scheme.primary),
                               const SizedBox(height: 8),
                               Text('${(p.percent * 100).toStringAsFixed(0)}% selesai • ${p.completedSessions}/${p.totalSessions} sesi', style: const TextStyle(fontWeight: FontWeight.bold)),
                               const SizedBox(height: 6),
                               Text('Sisa: ${p.remainingDays} hari • ${p.remainingPages} halaman • Streak: ${p.streak} hari'),
                               const SizedBox(height: 8),
-                              Text(_service.penilaian(p.percent, p.todayDayNumber, p.target.totalDays), style: const TextStyle(color: Colors.blue)),
+                              Text(_service.penilaian(p.percent, p.todayDayNumber, p.target.totalDays), style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 12),
                               Row(children: [
                                 Expanded(child: ElevatedButton.icon(onPressed: _openLanjutBaca, icon: const Icon(Icons.play_arrow, size: 18), label: const Text('Lanjut Membaca'))),
@@ -194,11 +196,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: Card(
-                              color: Colors.red.shade50,
+                              color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkDangerSoft : AppColors.dangerSoft,
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  const Text('Ada sesi tertinggal / terlambat', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+                                  const Text('Ada sesi tertinggal / terlambat', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.danger)),
                                   const SizedBox(height: 6),
                                   const Text('Kamu bisa bagi ulang sisa halaman ke sisa hari yang ada.'),
                                   const SizedBox(height: 8),
@@ -211,17 +213,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         _todaySection(p),
                       ] else
                         Card(
-                          color: Colors.blue.shade50,
+                          color: scheme.secondaryContainer,
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(children: [
-                              const Icon(Icons.flag_outlined, size: 48, color: Colors.blue),
+                              Icon(Icons.flag_outlined, size: 48, color: scheme.primary),
                               const SizedBox(height: 8),
                               const Text('Belum ada target khatam', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                               const SizedBox(height: 4),
                               const Text('Buat target agar sistem membagi jadwal baca otomatis.', textAlign: TextAlign.center),
                               const SizedBox(height: 12),
-                              SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: _openBuatJadwal, icon: const Icon(Icons.add), label: const Text('Buat Target Khatam'), style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white))),
+                              SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: _openBuatJadwal, icon: const Icon(Icons.add), label: const Text('Buat Target Khatam'))),
                             ]),
                           ),
                         ),
@@ -232,10 +234,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           final last = SettingsService.instance.lastReadLabel;
                           if (last.isEmpty) return const SizedBox.shrink();
                           return Card(
-                            color: Colors.orange.shade50,
-                            shape: RoundedRectangleBorder(side: const BorderSide(color: Colors.orange, width: 1), borderRadius: BorderRadius.circular(12)),
+                            color: scheme.secondaryContainer,
+                            shape: RoundedRectangleBorder(side: BorderSide(color: scheme.primary, width: 1), borderRadius: BorderRadius.circular(12)),
                             child: ListTile(
-                              leading: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.orange, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.flag, color: Colors.white)),
+                              leading: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.flag, color: scheme.onPrimary)),
                               title: const Text('Lanjutkan Bacaan Terakhir', style: TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Text('$last\n${SettingsService.instance.lastReadJadwalLabel}'),
                               isThreeLine: true,
@@ -271,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ..._todaySessions.map((s) => Card(
               child: ListTile(
                 leading: Icon(s.status == 'SELESAI' ? Icons.check_circle : (s.status == 'TERLAMBAT' ? Icons.warning_amber_rounded : Icons.radio_button_unchecked),
-                    color: s.status == 'SELESAI' ? Colors.green : (s.status == 'TERLAMBAT' ? Colors.red : Colors.grey)),
+                    color: s.status == 'SELESAI' ? Theme.of(context).colorScheme.primary : (s.status == 'TERLAMBAT' ? AppColors.danger : Theme.of(context).colorScheme.onSurfaceVariant)),
                 title: Text('Sesi ${s.sessionNumber} (${s.sessionLabel})', style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('Hal ${s.startPage} - ${s.endPage} • ${s.status}'),
                 trailing: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -300,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        leading: CircleAvatar(backgroundColor: Colors.green.shade100, child: const Icon(Icons.book, color: Colors.green)),
+        leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.secondaryContainer, child: Icon(Icons.book, color: Theme.of(context).colorScheme.primary)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../services/khatam_service.dart';
 import '../services/settings_service.dart';
+import '../theme/app_colors.dart';
 
 class CreateKhatamTargetScreen extends StatefulWidget {
   final AppDatabase db;
@@ -79,7 +80,7 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
   Future<void> _confirmAndSave() async {
     if (!_formKey.currentState!.validate()) return;
     if (_endDate.isBefore(_startDate)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tanggal selesai harus setelah tanggal mulai'), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tanggal selesai harus setelah tanggal mulai'), backgroundColor: AppColors.danger));
       return;
     }
     final confirm = await showDialog<bool>(
@@ -105,11 +106,11 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
         startPage: _startPage,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Jadwal khatam berhasil dibuat!'), backgroundColor: Colors.green));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('Jadwal khatam berhasil dibuat!'), backgroundColor: Theme.of(context).colorScheme.primary));
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal membuat jadwal: $e'), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal membuat jadwal: $e'), backgroundColor: AppColors.danger));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -131,11 +132,11 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
                 onPressed: _saving ? null : _confirmAndSave,
                 icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check),
                 label: Text(_saving ? 'Menyimpan...' : 'Buat Target Khatam'),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Konfirmasi akan muncul sebelum target dibuat. Target aktif lama akan diganti.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+            Text('Konfirmasi akan muncul sebelum target dibuat. Target aktif lama akan diganti.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12), textAlign: TextAlign.center),
             const SizedBox(height: 20),
             TextFormField(
               controller: _titleController,
@@ -192,7 +193,7 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
               onSelectionChanged: (s) => setState(() => _frequencyPerDay = s.first),
             ),
             const SizedBox(height: 4),
-            Text(KhatamService.labelsForFrequency(_frequencyPerDay).join(' • '), style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+            Text(KhatamService.labelsForFrequency(_frequencyPerDay).join(' • '), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
             const SizedBox(height: 16),
             const Text('Titik Awal', style: TextStyle(fontWeight: FontWeight.bold)),
             RadioListTile<bool>(
@@ -226,7 +227,7 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
             ),
             const SizedBox(height: 20),
             Card(
-              color: Colors.green.shade50,
+              color: Theme.of(context).colorScheme.secondaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -241,7 +242,7 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Sistem akan membagi halaman otomatis per sesi dan menandai sesi terlewat sebagai terlambat.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+            Text('Sistem akan membagi halaman otomatis per sesi dan menandai sesi terlewat sebagai terlambat.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12), textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -252,7 +253,7 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(label, style: TextStyle(color: Colors.grey[700])),
+        Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         Flexible(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold), textAlign: TextAlign.end)),
       ]),
     );

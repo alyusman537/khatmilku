@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../services/khatam_service.dart';
 import 'quran_page_screen.dart';
+import '../theme/app_colors.dart';
 
 class TargetScheduleScreen extends StatefulWidget {
   final AppDatabase db;
@@ -94,7 +95,7 @@ class _TargetScheduleScreenState extends State<TargetScheduleScreen> {
                         Card(
                           child: ExpansionTile(
                             initiallyExpanded: day == todayDay,
-                            title: Text('Hari $day', style: TextStyle(fontWeight: FontWeight.bold, color: day == todayDay ? Colors.green : null)),
+                            title: Text('Hari $day', style: TextStyle(fontWeight: FontWeight.bold, color: day == todayDay ? Theme.of(context).colorScheme.primary : null)),
                             subtitle: Text(_daySubtitle(byDay[day]!, day, todayDay)),
                             children: [
                               for (final s in byDay[day]!)
@@ -139,11 +140,11 @@ class _TargetScheduleScreenState extends State<TargetScheduleScreen> {
   Color _statusColor(String status) {
     switch (status) {
       case 'SELESAI':
-        return Colors.green;
+        return Theme.of(context).colorScheme.primary;
       case 'TERLAMBAT':
-        return Colors.red;
+        return AppColors.danger;
       default:
-        return Colors.grey;
+        return Theme.of(context).colorScheme.onSurfaceVariant;
     }
   }
 }

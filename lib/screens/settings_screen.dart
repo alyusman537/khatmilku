@@ -36,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
                     SwitchListTile(
                       title: const Text('Mode Gelap (Dark Mode)'),
                       subtitle: Text(isDark ? 'Aktif - Dark' : 'Nonaktif - Light'),
-                      secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode, color: Colors.amber),
+                      secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode, color: Theme.of(context).colorScheme.primary),
                       value: isDark,
                       onChanged: (v) => settings.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
                     ),
@@ -67,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
                     SwitchListTile(
                       title: const Text('Tampilkan Terjemahan'),
                       subtitle: const Text('Terjemahan Indonesia'),
-                      secondary: const Icon(Icons.translate, color: Colors.green),
+                      secondary: Icon(Icons.translate, color: Theme.of(context).colorScheme.primary),
                       value: settings.showTranslation,
                       onChanged: (v) => settings.setShowTranslation(v),
                     ),
@@ -75,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
                     SwitchListTile(
                       title: const Text('Tampilkan Transliterasi Latin'),
                       subtitle: const Text('Teks latin - Bismillaahir...'),
-                      secondary: const Icon(Icons.text_fields, color: Colors.blue),
+                      secondary: Icon(Icons.text_fields, color: Theme.of(context).colorScheme.primary),
                       value: settings.showLatin,
                       onChanged: (v) => settings.setShowLatin(v),
                     ),
@@ -208,7 +208,7 @@ class SettingsScreen extends StatelessWidget {
                           'Bismillaahir Rahmaanir Raheem',
                           style: TextStyle(
                             fontStyle: FontStyle.italic,
-                            color: Colors.green,
+                            color: Theme.of(context).colorScheme.primary,
                             fontSize: settings.latinFontSize,
                           ),
                         ),
@@ -229,14 +229,14 @@ class SettingsScreen extends StatelessWidget {
 
               // === INFO ===
               Card(
-                color: Colors.blue.shade50,
-                child: const Padding(
-                  padding: EdgeInsets.all(16),
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, color: Colors.blue),
-                      SizedBox(width: 12),
-                      Expanded(
+                      Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: 12),
+                      const Expanded(
                         child: Text(
                           'Font Arab memakai Google Fonts (Amiri Quran & Scheherazade New). Butuh internet saat pertama kali dipakai, setelah itu tersimpan otomatis.',
                           style: TextStyle(fontSize: 13),

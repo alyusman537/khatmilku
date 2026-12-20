@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import 'settings_screen.dart';
 import 'quran_page_screen.dart';
+import '../theme/app_colors.dart';
 
 class BookmarkScreen extends StatefulWidget {
   final AppDatabase db;
@@ -42,7 +43,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
         content: Text('${b.surahName} : ${b.ayahNumber}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('HAPUS', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('HAPUS', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -110,7 +111,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.bookmark_border, size: 80, color: Colors.grey),
+                        Icon(Icons.bookmark_border, size: 80, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         const SizedBox(height: 16),
                         const Text(
                           'Belum ada bookmark',
@@ -120,14 +121,14 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         Text(
                           'Bookmark ayat dari halaman detail Qur\'an,\nayat akan muncul di sini.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey[600]),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                         const SizedBox(height: 20),
                         ElevatedButton.icon(
                           onPressed: _goHome,
                           icon: const Icon(Icons.home),
                           label: const Text('KEMBALI KE HOME'),
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(),
                         ),
                       ],
                     ),
@@ -144,8 +145,8 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: Colors.green.shade100,
-                            child: Text('${b.ayahNumber}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                            child: Text('${b.ayahNumber}', style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
                           ),
                           title: Text(
                             '${b.surahName} : ${b.ayahNumber}',
@@ -158,7 +159,7 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                           ),
                           isThreeLine: b.note.isNotEmpty,
                           trailing: IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: AppColors.danger),
                             onPressed: () => _deleteBookmark(b),
                             tooltip: 'Hapus',
                           ),

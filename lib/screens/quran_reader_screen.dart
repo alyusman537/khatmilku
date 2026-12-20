@@ -134,11 +134,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         final s = _filtered[i];
                         return ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: Colors.green.shade50,
+                            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                             child: Text(
                               '${s['id']}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ),
