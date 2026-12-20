@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../services/khatam_service.dart';
+import 'create_target_screen.dart';
 import 'quran_page_screen.dart';
 import '../theme/app_colors.dart';
 
@@ -60,6 +61,28 @@ class _TargetScheduleScreenState extends State<TargetScheduleScreen> {
     if (changed == true) await _load();
   }
 
+  Future<void> _openCreateTarget() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Buat Jadwal Baru?'),
+        content: Text(_target == null
+            ? 'Kamu akan membuat target/jadwal khatam baru.'
+            : 'Target/jadwal aktif yang sudah ada akan dinonaktifkan dan diganti dengan jadwal baru. Lanjutkan?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('LANJUT')),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => CreateKhatamTargetScreen(db: widget.db)),
+    );
+    if (result == true) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final byDay = <int, List<KhatamSession>>{};
@@ -73,23 +96,44 @@ class _TargetScheduleScreenState extends State<TargetScheduleScreen> {
       appBar: AppBar(title: const Text('Jadwal Khatam')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _target == null
-              ? const Center(child: Text('Belum ada target aktif'))
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.all(12),
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(_target!.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text('${_target!.totalDays} hari • ${_target!.frequencyPerDay}x/hari • Hal ${_target!.startPage}-${_target!.startPage + _target!.totalPages - 1}'),
-                          ]),
-                        ),
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _openCreateTarget,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Buat Jadwal Baru'),
+                      style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _target == null
+                        ? 'Belum ada target aktif. Buat jadwal baru untuk mulai.'
+                        : 'Membuat jadwal baru akan menimpa target aktif yang sudah ada.',
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_target == null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: Center(child: Text('Belum ada target aktif')),
+                    )
+                  else ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_target!.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          const SizedBox(height: 4),
+                          Text('${_target!.totalDays} hari • ${_target!.frequencyPerDay}x/hari • Hal ${_target!.startPage}-${_target!.startPage + _target!.totalPages - 1}'),
+                        ]),
                       ),
+                    ),
                       const SizedBox(height: 8),
                       for (final day in days)
                         Card(
@@ -112,9 +156,10 @@ class _TargetScheduleScreenState extends State<TargetScheduleScreen> {
                             ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                  ],
+                ],
+              ),
+            ),
     );
   }
 
