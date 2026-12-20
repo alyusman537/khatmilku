@@ -11,7 +11,8 @@ class QuranPageScreen extends StatefulWidget {
   final int startPage;
   final int endPage;
   final String label;
-  const QuranPageScreen({super.key, required this.db, required this.startPage, required this.endPage, required this.label});
+  final int? sessionId;
+  const QuranPageScreen({super.key, required this.db, required this.startPage, required this.endPage, required this.label, this.sessionId});
   @override
   State<QuranPageScreen> createState() => _QuranPageScreenState();
 }
@@ -100,14 +101,13 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   }
 
   // === TOMBOL BOOKMARK - SUDAH DIPERBAIKI ===
-  Future<void> _toggleBookmark(Map<String, dynamic> it) async {
+  Future<void> _toggleBookmark(Map<String, dynamic> it, {bool askNote = false}) async {
     final key = _keyFor(it);
     final surahId = it['surahId'] as int;
     final verse = it['verse'] as int;
     final isMarked = _bookmarkedKeys.contains(key);
 
     if (isMarked) {
-      // Hapus
       final existing = await (widget.db.select(widget.db.bookmarks)
             ..where((b) => b.surahNumber.equals(surahId) & b.ayahNumber.equals(verse)))
           .getSingleOrNull();
@@ -118,22 +118,36 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bookmark dihapus')));
     } else {
-      // Tambah
+      String note = '';
+      if (askNote) {
+        final controller = TextEditingController();
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Tandai Ayat'),
+            content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()), maxLines: 2),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
+              ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('SIMPAN')),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        note = controller.text.trim();
+      }
       await widget.db.into(widget.db.bookmarks).insert(
             BookmarksCompanion(
               surahNumber: Value(surahId),
               surahName: Value(it['surahName'].toString()),
               ayahNumber: Value(verse),
               page: Value(it['page'] as int),
-              note: const Value(''),
+              note: Value(note),
               createdAt: Value(DateTime.now()),
             ),
           );
       setState(() => _bookmarkedKeys.add(key));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bookmark: ${it['surahName']} : $verse')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Bookmark: ${it['surahName']} : $verse')));
     }
   }
 
@@ -161,9 +175,10 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
+    final isSinglePage = widget.startPage == widget.endPage;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.label} • Hal ${widget.startPage}-${widget.endPage}'),
+        title: Text(isSinglePage ? '${widget.label} • Hal ${widget.startPage}' : '${widget.label} • Hal ${widget.startPage}-${widget.endPage}'),
         actions: [
           IconButton(icon: const Icon(Icons.home), tooltip: 'Home / Dashboard', onPressed: _goHome),
           IconButton(icon: const Icon(Icons.settings), tooltip: 'Pengaturan', onPressed: _goSettings),
@@ -187,21 +202,25 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                             children: [
                               const Divider(),
                               const SizedBox(height: 8),
-                              const Text('Sudah selesai baca jadwal ini?', style: TextStyle(fontWeight: FontWeight.bold)),
+                              Text(widget.sessionId != null ? 'Sudah selesai baca sesi ini?' : 'Selesai baca rentang halaman ini?', style: const TextStyle(fontWeight: FontWeight.bold)),
                               const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
                                   onPressed: () async {
-                                    await SettingsService.instance.clearLastRead();
+                                    if (widget.sessionId != null) {
+                                      await (widget.db.update(widget.db.khatamSessions)..where((s) => s.id.equals(widget.sessionId!))).write(
+                                        KhatamSessionsCompanion(status: const Value('SELESAI'), completedAt: Value(DateTime.now())),
+                                      );
+                                    }
                                     if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Alhamdulillah, jadwal hari ini selesai!'), backgroundColor: Colors.green),
+                                      const SnackBar(content: Text('Alhamdulillah, sesi ini ditandai selesai!'), backgroundColor: Colors.green),
                                     );
                                     Navigator.pop(context, true);
                                   },
                                   icon: const Icon(Icons.check_circle),
-                                  label: const Text('Tandai Selesai Jadwal Ini'),
+                                  label: Text(widget.sessionId != null ? 'Tandai Sesi Selesai' : 'Selesai'),
                                   style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
                                 ),
                               ),
@@ -266,8 +285,9 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                                           // BOOKMARK - SEKARANG TANPA FutureBuilder, LANGSUNG BISA DIKLIK
                                           IconButton(
                                             icon: Icon(isMarked ? Icons.bookmark : Icons.bookmark_border, color: isMarked ? Colors.green : Colors.grey),
-                                            tooltip: 'Bookmark ayat ini',
+                                            tooltip: 'Bookmark ayat ini (tahan untuk tambah catatan)',
                                             onPressed: () => _toggleBookmark(it),
+                                            onLongPress: () => _toggleBookmark(it, askNote: true),
                                           ),
                                         ],
                                       ),

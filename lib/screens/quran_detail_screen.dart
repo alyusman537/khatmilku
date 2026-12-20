@@ -35,9 +35,10 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
     return res != null;
   }
 
-  Future<void> _toggleBookmark(Map<String, dynamic> ayah) async {
+  Future<void> _toggleBookmark(Map<String, dynamic> ayah, {bool askNote = false}) async {
     final verseNumber = (ayah['verse_number'] as int?) ?? 0;
     final page = (ayah['page'] as int?) ?? 0;
+    final messenger = ScaffoldMessenger.of(context);
     final existing = await (widget.db.select(widget.db.bookmarks)
           ..where((b) => b.surahNumber.equals(_surahId) & b.ayahNumber.equals(verseNumber)))
         .getSingleOrNull();
@@ -45,21 +46,38 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
       await (widget.db.delete(widget.db.bookmarks)..where((b) => b.id.equals(existing.id))).go();
       _bookmarkCache[verseNumber] = false;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bookmark dihapus')));
+      messenger.showSnackBar(const SnackBar(content: Text('Bookmark dihapus')));
     } else {
+      String note = '';
+      if (askNote) {
+        final controller = TextEditingController();
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Tandai Ayat'),
+            content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()), maxLines: 2),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
+              ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('SIMPAN')),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        note = controller.text.trim();
+      }
       await widget.db.into(widget.db.bookmarks).insert(
             BookmarksCompanion(
               surahNumber: Value(_surahId),
               surahName: Value(_nameLatin),
               ayahNumber: Value(verseNumber),
               page: Value(page),
-              note: const Value(''),
+              note: Value(note),
               createdAt: Value(DateTime.now()),
             ),
           );
       _bookmarkCache[verseNumber] = true;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Bookmark: $_nameLatin : $verseNumber')));
+      messenger.showSnackBar(SnackBar(content: Text('Bookmark: $_nameLatin : $verseNumber')));
     }
     setState(() {});
   }
@@ -123,9 +141,13 @@ class _QuranDetailScreenState extends State<QuranDetailScreen> {
                             future: _isBookmarked(verseNumber),
                             builder: (c, snap) {
                               final marked = snap.data ?? false;
-                              return IconButton(
-                                icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: marked ? Colors.green : Colors.grey),
-                                onPressed: () => _toggleBookmark(ayah),
+                              return GestureDetector(
+                                onLongPress: () => _toggleBookmark(ayah, askNote: true),
+                                child: IconButton(
+                                  icon: Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: marked ? Colors.green : Colors.grey),
+                                  tooltip: 'Bookmark (tahan untuk catatan)',
+                                  onPressed: () => _toggleBookmark(ayah),
+                                ),
                               );
                             },
                           ),

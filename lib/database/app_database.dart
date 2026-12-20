@@ -48,6 +48,7 @@ class KhatamSessions extends Table {
 @DriftDatabase(tables: [Bookmarks, KhatamTargets, KhatamSessions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
+  AppDatabase.forTesting(super.executor);
 
   // === NAIK DARI 1 -> 2, WAJIB BIAR MIGRASI JALAN ===
   @override

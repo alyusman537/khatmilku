@@ -153,9 +153,10 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
                           ),
                           subtitle: Text(
                             b.page > 0
-                                ? 'Halaman ${b.page}${b.note.isNotEmpty ? ' • ${b.note}' : ''}'
-                                : (b.note.isNotEmpty ? b.note : 'Tap untuk baca'),
+                                ? 'Halaman ${b.page}${b.note.isNotEmpty ? '\nCatatan: ${b.note}' : ''}'
+                                : (b.note.isNotEmpty ? 'Catatan: ${b.note}' : 'Tap untuk baca'),
                           ),
+                          isThreeLine: b.note.isNotEmpty,
                           trailing: IconButton(
                             icon: const Icon(Icons.delete, color: Colors.red),
                             onPressed: () => _deleteBookmark(b),

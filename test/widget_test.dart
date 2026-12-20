@@ -1,20 +1,14 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:khatmilku/database/app_database.dart';
 import 'package:khatmilku/main.dart';
 
 void main() {
   testWidgets('renders app shell', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('Khatamku'), findsOneWidget);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await tester.pumpWidget(MyApp(db: db));
+    await tester.pumpAndSettle();
+    expect(find.text('Khatmilku'), findsOneWidget);
+    await db.close();
   });
 }
