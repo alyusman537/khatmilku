@@ -76,12 +76,24 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
 
   String _formatDate(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-  Future<void> _save() async {
+  Future<void> _confirmAndSave() async {
     if (!_formKey.currentState!.validate()) return;
     if (_endDate.isBefore(_startDate)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tanggal selesai harus setelah tanggal mulai'), backgroundColor: Colors.red));
       return;
     }
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Buat Target Baru?'),
+        content: const Text('Target khatam aktif yang lama akan dinonaktifkan dan diganti dengan target/jadwal baru ini. Lanjutkan?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('BATAL')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('LANJUT')),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
     setState(() => _saving = true);
     try {
       final service = KhatamService(widget.db);
@@ -113,6 +125,18 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _saving ? null : _confirmAndSave,
+                icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check),
+                label: Text(_saving ? 'Menyimpan...' : 'Buat Target Khatam'),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('Konfirmasi akan muncul sebelum target dibuat. Target aktif lama akan diganti.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+            const SizedBox(height: 20),
             TextFormField(
               controller: _titleController,
               decoration: const InputDecoration(labelText: 'Judul Target', hintText: 'Contoh: Khatam Ramadhan', prefixIcon: Icon(Icons.flag), border: OutlineInputBorder()),
@@ -214,16 +238,6 @@ class _CreateKhatamTargetScreenState extends State<CreateKhatamTargetScreen> {
                   _summaryRow('Per Sesi', '~${_pagesPerSession.ceil()} halaman/sesi'),
                   _summaryRow('Selesai Target', _formatDate(_endDate)),
                 ]),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check),
-                label: Text(_saving ? 'Menyimpan...' : 'Buat Target Khatam'),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
               ),
             ),
             const SizedBox(height: 12),

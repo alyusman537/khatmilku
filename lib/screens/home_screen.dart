@@ -134,13 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(icon: const Icon(Icons.settings), tooltip: 'Pengaturan', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openBuatJadwal,
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Target'),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : AnimatedBuilder(
