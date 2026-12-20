@@ -163,6 +163,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         ]),
                       ),
                       const SizedBox(height: 16),
+                      Row(children: [
+                        Expanded(child: _menuCard(icon: Icons.menu_book, color: Colors.green, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
+                        const SizedBox(width: 12),
+                        Expanded(child: _menuCard(icon: Icons.bookmark, color: Colors.orange, label: 'Bookmark', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))))),
+                        const SizedBox(width: 12),
+                        Expanded(child: _menuCard(icon: Icons.event_note, color: Colors.blue, label: 'Jadwal', onTap: _openJadwal)),
+                      ]),
+                      const SizedBox(height: 16),
                       if (p != null) ...[
                         Card(
                           elevation: 3,
@@ -244,28 +252,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 16),
-                      const Text('Menu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(child: _menuCard(icon: Icons.menu_book, color: Colors.green, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
-                        const SizedBox(width: 12),
-                        Expanded(child: _menuCard(icon: Icons.bookmark, color: Colors.orange, label: 'Bookmark', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookmarkScreen(db: widget.db))))),
-                        const SizedBox(width: 12),
-                        Expanded(child: _menuCard(icon: Icons.event_note, color: Colors.blue, label: 'Jadwal', onTap: _openJadwal)),
-                      ]),
-                      const SizedBox(height: 20),
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        const Text('Jadwal Juz (Navigasi Cepat)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                        Text('30 Juz • 604 Hal', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                      ]),
-                      const SizedBox(height: 8),
-                      _jadwalTile(title: 'Juz 1', subtitle: 'Al-Fatihah - Al-Baqarah • Hal 1 - 21', onTap: () => _openJuz('Juz 1', 1, 21)),
-                      _jadwalTile(title: 'Juz 2', subtitle: 'Al-Baqarah • Hal 22 - 41', onTap: () => _openJuz('Juz 2', 22, 41)),
-                      _jadwalTile(title: 'Juz 3', subtitle: 'Al-Baqarah - Ali Imran • Hal 42 - 61', onTap: () => _openJuz('Juz 3', 42, 61)),
-                      _jadwalTile(title: 'Juz 30', subtitle: 'An-Naba - An-Nas • Hal 582 - 604', onTap: () => _openJuz('Juz 30', 582, 604)),
-                      const SizedBox(height: 80),
-                      const Center(child: Text('Khatmilku • Semoga istiqomah', style: TextStyle(color: Colors.grey, fontSize: 12))),
                     ],
                   ),
                 );
