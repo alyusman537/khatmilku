@@ -277,438 +277,421 @@ class _HomeScreenState extends State<HomeScreen> {
                 final p = _progress;
                 return Column(
                   children: [
-                    Expanded(
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(30),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: scheme.primary,
-                              borderRadius: const BorderRadius.vertical(
-                                bottom: Radius.circular(30),
-                              ),
+                          Text(
+                            'Assalamualaikum,',
+                            style: TextStyle(
+                              color: scheme.onPrimary.withValues(alpha: 0.82),
+                              fontSize: 14,
                             ),
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Semangat Khatam!',
+                            style: TextStyle(
+                              color: scheme.onPrimary,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                            style: settings.arabicStyle(
+                              size: 20,
+                              height: 1.6,
+                              color: scheme.onPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  'Assalamualaikum,',
-                                  style: TextStyle(
-                                    color: scheme.onPrimary.withValues(
-                                      alpha: 0.82,
+                                Expanded(
+                                  child: _menuCard(
+                                    icon: Icons.menu_book,
+                                    color: scheme.primary,
+                                    label: "Baca Qur'an",
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            QuranReaderScreen(db: widget.db),
+                                      ),
                                     ),
-                                    fontSize: 14,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Semangat Khatam!',
-                                  style: TextStyle(
-                                    color: scheme.onPrimary,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _menuCard(
+                                    icon: Icons.bookmark,
+                                    color: scheme.primary,
+                                    label: 'Bookmark',
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BookmarkScreen(db: widget.db),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-                                  style: settings.arabicStyle(
-                                    size: 20,
-                                    height: 1.6,
-                                    color: scheme.onPrimary,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _menuCard(
+                                    icon: Icons.event_note,
+                                    color: scheme.primary,
+                                    label: 'Jadwal',
+                                    onTap: _openJadwal,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          RefreshIndicator(
-                            onRefresh: _load,
-                            child: ListView(
-                              padding: const EdgeInsets.all(16),
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _menuCard(
-                                        icon: Icons.menu_book,
-                                        color: scheme.primary,
-                                        label: "Baca Qur'an",
-                                        onTap: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => QuranReaderScreen(
-                                              db: widget.db,
+                            const SizedBox(height: 16),
+                            if (p != null) ...[
+                              Card(
+                                elevation: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              p.target.title,
+                                              style: const TextStyle(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _menuCard(
-                                        icon: Icons.bookmark,
-                                        color: scheme.primary,
-                                        label: 'Bookmark',
-                                        onTap: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                BookmarkScreen(db: widget.db),
+                                          IconButton(
+                                            onPressed: _openJadwal,
+                                            icon: const Icon(
+                                              Icons.chevron_right,
+                                            ),
+                                            tooltip: 'Lihat jadwal',
                                           ),
+                                        ],
+                                      ),
+                                      LinearProgressIndicator(
+                                        value: p.percent,
+                                        minHeight: 8,
+                                        backgroundColor:
+                                            scheme.secondaryContainer,
+                                        color: scheme.primary,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        '${(p.percent * 100).toStringAsFixed(0)}% selesai • ${p.completedSessions}/${p.totalSessions} sesi',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: _menuCard(
-                                        icon: Icons.event_note,
-                                        color: scheme.primary,
-                                        label: 'Jadwal',
-                                        onTap: _openJadwal,
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Sisa: ${p.remainingDays} hari • ${p.remainingPages} halaman • Streak: ${p.streak} hari',
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        _service.penilaian(
+                                          p.percent,
+                                          p.todayDayNumber,
+                                          p.target.totalDays,
+                                        ),
+                                        style: TextStyle(
+                                          color: scheme.primary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              onPressed: _openLanjutBaca,
+                                              icon: const Icon(
+                                                Icons.play_arrow,
+                                                size: 18,
+                                              ),
+                                              label: const Text(
+                                                'Lanjut Membaca',
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: _openJadwal,
+                                              icon: const Icon(
+                                                Icons.event_note,
+                                                size: 18,
+                                              ),
+                                              label: const Text('Lihat Jadwal'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 16),
-                                if (p != null) ...[
-                                  Card(
-                                    elevation: 3,
+                              ),
+                              if (p.isOverdue ||
+                                  _hasLate(_todaySessions, p.todayDayNumber))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Card(
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? AppColors.darkDangerSoft
+                                        : AppColors.dangerSoft,
                                     child: Padding(
-                                      padding: const EdgeInsets.all(16),
+                                      padding: const EdgeInsets.all(12),
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  p.target.title,
-                                                  style: const TextStyle(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                              IconButton(
-                                                onPressed: _openJadwal,
-                                                icon: const Icon(
-                                                  Icons.chevron_right,
-                                                ),
-                                                tooltip: 'Lihat jadwal',
-                                              ),
-                                            ],
-                                          ),
-                                          LinearProgressIndicator(
-                                            value: p.percent,
-                                            minHeight: 8,
-                                            backgroundColor:
-                                                scheme.secondaryContainer,
-                                            color: scheme.primary,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            '${(p.percent * 100).toStringAsFixed(0)}% selesai • ${p.completedSessions}/${p.totalSessions} sesi',
-                                            style: const TextStyle(
+                                          const Text(
+                                            'Ada sesi tertinggal / terlambat',
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
+                                              color: AppColors.danger,
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          Text(
-                                            'Sisa: ${p.remainingDays} hari • ${p.remainingPages} halaman • Streak: ${p.streak} hari',
+                                          const Text(
+                                            'Kamu bisa bagi ulang sisa halaman ke sisa hari yang ada.',
                                           ),
                                           const SizedBox(height: 8),
-                                          Text(
-                                            _service.penilaian(
-                                              p.percent,
-                                              p.todayDayNumber,
-                                              p.target.totalDays,
-                                            ),
-                                            style: TextStyle(
-                                              color: scheme.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: ElevatedButton.icon(
-                                                  onPressed: _openLanjutBaca,
-                                                  icon: const Icon(
-                                                    Icons.play_arrow,
-                                                    size: 18,
-                                                  ),
-                                                  label: const Text(
-                                                    'Lanjut Membaca',
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: OutlinedButton.icon(
-                                                  onPressed: _openJadwal,
-                                                  icon: const Icon(
-                                                    Icons.event_note,
-                                                    size: 18,
-                                                  ),
-                                                  label: const Text(
-                                                    'Lihat Jadwal',
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  if (p.isOverdue ||
-                                      _hasLate(
-                                        _todaySessions,
-                                        p.todayDayNumber,
-                                      ))
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 12),
-                                      child: Card(
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? AppColors.darkDangerSoft
-                                            : AppColors.dangerSoft,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(12),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                'Ada sesi tertinggal / terlambat',
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppColors.danger,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 6),
-                                              const Text(
-                                                'Kamu bisa bagi ulang sisa halaman ke sisa hari yang ada.',
-                                              ),
-                                              const SizedBox(height: 8),
-                                              ElevatedButton.icon(
-                                                onPressed: _reschedule,
-                                                icon: const Icon(Icons.refresh),
-                                                label: const Text(
-                                                  'Jadwal Ulang Sisa Bacaan',
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 16),
-                                  _todaySection(p),
-                                ] else
-                                  Card(
-                                    color: scheme.secondaryContainer,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(16),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.flag_outlined,
-                                            size: 48,
-                                            color: scheme.primary,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          const Text(
-                                            'Belum ada target khatam',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          const Text(
-                                            'Buat target agar sistem membagi jadwal baca otomatis.',
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 12),
-                                          SizedBox(
-                                            width: double.infinity,
-                                            child: ElevatedButton.icon(
-                                              onPressed: _openBuatJadwal,
-                                              icon: const Icon(Icons.add),
-                                              label: const Text(
-                                                'Buat Target Khatam',
-                                              ),
+                                          ElevatedButton.icon(
+                                            onPressed: _reschedule,
+                                            icon: const Icon(Icons.refresh),
+                                            label: const Text(
+                                              'Jadwal Ulang Sisa Bacaan',
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
-                                const SizedBox(height: 12),
-                                AnimatedBuilder(
-                                  animation: SettingsService.instance,
-                                  builder: (context, _) {
-                                    final last =
-                                        SettingsService.instance.lastReadLabel;
-                                    if (last.isEmpty)
-                                      return const SizedBox.shrink();
-                                    return Card(
-                                      color: scheme.secondaryContainer,
-                                      shape: RoundedRectangleBorder(
-                                        side: BorderSide(
-                                          color: scheme.primary,
-                                          width: 1,
-                                        ),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: ListTile(
-                                        leading: Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: scheme.primary,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.flag,
-                                            color: scheme.onPrimary,
-                                          ),
-                                        ),
-                                        title: const Text(
-                                          'Lanjutkan Bacaan Terakhir',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        subtitle: Text(
-                                          '$last\n${SettingsService.instance.lastReadJadwalLabel}',
-                                        ),
-                                        isThreeLine: true,
-                                        trailing: const Icon(
-                                          Icons.arrow_forward_ios,
-                                          size: 16,
-                                        ),
-                                        onTap: _openLanjutBaca,
-                                      ),
-                                    );
-                                  },
                                 ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Text(
-                                      'Navigasi Cepat',
+                              const SizedBox(height: 16),
+                              _todaySection(p),
+                            ] else
+                              Card(
+                                color: scheme.secondaryContainer,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.flag_outlined,
+                                        size: 48,
+                                        color: scheme.primary,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'Belum ada target khatam',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Buat target agar sistem membagi jadwal baca otomatis.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: ElevatedButton.icon(
+                                          onPressed: _openBuatJadwal,
+                                          icon: const Icon(Icons.add),
+                                          label: const Text(
+                                            'Buat Target Khatam',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 12),
+                            AnimatedBuilder(
+                              animation: SettingsService.instance,
+                              builder: (context, _) {
+                                final last =
+                                    SettingsService.instance.lastReadLabel;
+                                if (last.isEmpty)
+                                  return const SizedBox.shrink();
+                                return Card(
+                                  color: scheme.secondaryContainer,
+                                  shape: RoundedRectangleBorder(
+                                    side: BorderSide(
+                                      color: scheme.primary,
+                                      width: 1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: ListTile(
+                                    leading: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: scheme.primary,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        Icons.flag,
+                                        color: scheme.onPrimary,
+                                      ),
+                                    ),
+                                    title: const Text(
+                                      'Lanjutkan Bacaan Terakhir',
                                       style: TextStyle(
-                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    TextButton(
-                                      onPressed: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const SettingsScreen(),
-                                        ),
-                                      ).then((_) => _load()),
-                                      child: const Text('Atur'),
+                                    subtitle: Text(
+                                      '$last\n${SettingsService.instance.lastReadJadwalLabel}',
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                if (_surahIndexLoading)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12),
-                                    child: Center(
-                                      child: CircularProgressIndicator(),
+                                    isThreeLine: true,
+                                    trailing: const Icon(
+                                      Icons.arrow_forward_ios,
+                                      size: 16,
                                     ),
-                                  )
-                                else
-                                  Builder(
-                                    builder: (context) {
-                                      final ids = SettingsService
-                                          .instance
-                                          .quickSurahIds;
-                                      if (ids.isEmpty) {
-                                        return Card(
-                                          child: ListTile(
-                                            leading: Icon(
-                                              Icons.bolt_outlined,
-                                              color: scheme.primary,
-                                            ),
-                                            title: const Text(
-                                              'Belum ada surah cepat',
-                                            ),
-                                            subtitle: const Text(
-                                              'Atur di Pengaturan untuk menampilkan surah pilihan.',
-                                            ),
-                                            onTap: () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const SettingsScreen(),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                      final selected = ids
-                                          .map((id) => _surahIndex[id])
-                                          .whereType<Map<String, dynamic>>()
-                                          .toList();
-                                      if (selected.isEmpty) {
-                                        return const Card(
-                                          child: Padding(
-                                            padding: EdgeInsets.all(16),
-                                            child: Text(
-                                              'Surah pilihan tidak ditemukan.',
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                      return Column(
-                                        children: selected.map((s) {
-                                          final name = (s['name_latin'] ?? '')
-                                              .toString();
-                                          final id = s['id'] as int;
-                                          final start = s['startPage'] as int;
-                                          final end = s['endPage'] as int;
-                                          final ayat = s['totalVerses'] as int;
-                                          final range = start == end
-                                              ? 'Hal $start'
-                                              : 'Hal $start - $end';
-                                          return _jadwalTile(
-                                            title: '$id. $name',
-                                            subtitle: '$range • $ayat ayat',
-                                            onTap: () => _openQuickSurah(s),
-                                          );
-                                        }).toList(),
-                                      );
-                                    },
+                                    onTap: _openLanjutBaca,
                                   ),
-                                const SizedBox(height: 24),
-                                Center(
-                                  child: Text(
-                                    'Khatmilku • Semoga istiqomah',
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                      fontSize: 12,
-                                    ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Navigasi Cepat',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                TextButton(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const SettingsScreen(),
+                                    ),
+                                  ).then((_) => _load()),
+                                  child: const Text('Atur'),
+                                ),
                               ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 4),
+                            if (_surahIndexLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else
+                              Builder(
+                                builder: (context) {
+                                  final ids =
+                                      SettingsService.instance.quickSurahIds;
+                                  if (ids.isEmpty) {
+                                    return Card(
+                                      child: ListTile(
+                                        leading: Icon(
+                                          Icons.bolt_outlined,
+                                          color: scheme.primary,
+                                        ),
+                                        title: const Text(
+                                          'Belum ada surah cepat',
+                                        ),
+                                        subtitle: const Text(
+                                          'Atur di Pengaturan untuk menampilkan surah pilihan.',
+                                        ),
+                                        onTap: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const SettingsScreen(),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  final selected = ids
+                                      .map((id) => _surahIndex[id])
+                                      .whereType<Map<String, dynamic>>()
+                                      .toList();
+                                  if (selected.isEmpty) {
+                                    return const Card(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: Text(
+                                          'Surah pilihan tidak ditemukan.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return Column(
+                                    children: selected.map((s) {
+                                      final name = (s['name_latin'] ?? '')
+                                          .toString();
+                                      final id = s['id'] as int;
+                                      final start = s['startPage'] as int;
+                                      final end = s['endPage'] as int;
+                                      final ayat = s['totalVerses'] as int;
+                                      final range = start == end
+                                          ? 'Hal $start'
+                                          : 'Hal $start - $end';
+                                      return _jadwalTile(
+                                        title: '$id. $name',
+                                        subtitle: '$range • $ayat ayat',
+                                        onTap: () => _openQuickSurah(s),
+                                      );
+                                    }).toList(),
+                                  );
+                                },
+                              ),
+                            const SizedBox(height: 24),
+                            Center(
+                              child: Text(
+                                'Khatmilku • Semoga istiqomah',
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
                     ),
                   ],
