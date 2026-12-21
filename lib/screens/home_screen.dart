@@ -218,13 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 final p = _progress;
                 return Column(
                   children: [
-                    Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView(
-                          padding: const EdgeInsets.all(16),
-                          children: [
-                      Container(
+                  Container(
   width: double.infinity,
   decoration: BoxDecoration(
     color: scheme.primary,
@@ -264,6 +258,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   ),
 ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
                       Row(children: [
                         Expanded(child: _menuCard(icon: Icons.menu_book, color: scheme.primary, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
                         const SizedBox(width: 12),
