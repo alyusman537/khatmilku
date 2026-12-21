@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/settings_service.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -107,6 +110,30 @@ class SettingsScreen extends StatelessWidget {
                       onChanged: (v) => settings.setReadingMode(v!),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === NAVIGASI CEPAT (SURAH PILIHAN) ===
+              const Text('Navigasi Cepat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: Icon(Icons.bolt, color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Surah pilihan di Beranda'),
+                  subtitle: Text(settings.quickSurahIds.isEmpty
+                      ? 'Belum ada surah dipilih'
+                      : '${settings.quickSurahIds.length} surah dipilih'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final result = await Navigator.push<List<int>>(
+                      context,
+                      MaterialPageRoute(builder: (_) => QuickSurahPickerScreen(initialSelected: settings.quickSurahIds)),
+                    );
+                    if (result != null) {
+                      await settings.setQuickSurahIds(result);
+                    }
+                  },
                 ),
               ),
               const SizedBox(height: 20),
@@ -276,6 +303,170 @@ class SettingsScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+class QuickSurahPickerScreen extends StatefulWidget {
+  final List<int> initialSelected;
+  const QuickSurahPickerScreen({super.key, required this.initialSelected});
+
+  @override
+  State<QuickSurahPickerScreen> createState() => _QuickSurahPickerScreenState();
+}
+
+class _QuickSurahPickerScreenState extends State<QuickSurahPickerScreen> {
+  List<Map<String, dynamic>> _surahs = [];
+  List<Map<String, dynamic>> _filtered = [];
+  late Set<int> _selected;
+  bool _loading = true;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.initialSelected.toSet();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final raw = await rootBundle.loadString('assets/data/quran.json');
+    final decoded = json.decode(raw);
+    final List list = decoded is Map && decoded['surahs'] is List
+        ? decoded['surahs'] as List
+        : (decoded is List ? decoded : const []);
+    final surahs = list.map((e) {
+      final m = Map<String, dynamic>.from(e as Map);
+      return {
+        'id': (m['id'] as int?) ?? 0,
+        'name_latin': (m['name_latin'] ?? '').toString(),
+        'name_arabic': (m['name_arabic'] ?? '').toString(),
+        'name_translation': (m['name_translation'] ?? '').toString(),
+        'total_verses': (m['total_verses'] ?? 0) as int,
+      };
+    }).toList();
+    if (!mounted) return;
+    setState(() {
+      _surahs = surahs;
+      _filtered = surahs;
+      _loading = false;
+    });
+  }
+
+  void _onSearch(String q) {
+    final query = q.toLowerCase().trim();
+    setState(() {
+      if (query.isEmpty) {
+        _filtered = _surahs;
+      } else {
+        _filtered = _surahs.where((s) {
+          final latin = (s['name_latin'] as String).toLowerCase();
+          final trans = (s['name_translation'] as String).toLowerCase();
+          final id = s['id'].toString();
+          return latin.contains(query) || trans.contains(query) || id == query;
+        }).toList();
+      }
+    });
+  }
+
+  void _save() {
+    final ordered = _surahs
+        .where((s) => _selected.contains(s['id'] as int))
+        .map((s) => s['id'] as int)
+        .toList();
+    Navigator.pop(context, ordered);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pilih Surah Cepat'),
+        actions: [
+          TextButton(
+            onPressed: _save,
+            child: const Text('SIMPAN', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: _onSearch,
+                    decoration: const InputDecoration(
+                      hintText: 'Cari surah... (nama / nomor)',
+                      prefixIcon: Icon(Icons.search),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Row(
+                    children: [
+                      Text('${_selected.length} dipilih', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                      const Spacer(),
+                      TextButton(onPressed: () => setState(() => _selected.clear()), child: const Text('Kosongkan')),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: _filtered.length,
+                    itemBuilder: (context, i) {
+                      final s = _filtered[i];
+                      final id = s['id'] as int;
+                      final checked = _selected.contains(id);
+                      return CheckboxListTile(
+                        value: checked,
+                        onChanged: (v) {
+                          setState(() {
+                            if (v == true) {
+                              _selected.add(id);
+                            } else {
+                              _selected.remove(id);
+                            }
+                          });
+                        },
+                        secondary: CircleAvatar(
+                          backgroundColor: scheme.secondaryContainer,
+                          child: Text('$id', style: TextStyle(fontWeight: FontWeight.bold, color: scheme.primary, fontSize: 12)),
+                        ),
+                        title: Text(s['name_latin'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text('${s['name_translation']} • ${s['total_verses']} ayat'),
+                        controlAffinity: ListTileControlAffinity.trailing,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _save,
+              icon: const Icon(Icons.check),
+              label: Text('Simpan (${_selected.length} surah)'),
+              style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+            ),
+          ),
+        ),
       ),
     );
   }

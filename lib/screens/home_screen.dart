@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../database/app_database.dart';
@@ -24,6 +26,8 @@ class _HomeScreenState extends State<HomeScreen> {
   KhatamProgress? _progress;
   List<KhatamSession> _todaySessions = [];
   bool _loading = true;
+  Map<int, Map<String, dynamic>> _surahIndex = {};
+  bool _surahIndexLoading = true;
 
   @override
   void initState() {
@@ -31,6 +35,51 @@ class _HomeScreenState extends State<HomeScreen> {
     _service = KhatamService(widget.db);
     SettingsService.instance.loadLastRead();
     _load();
+    _loadSurahIndex();
+  }
+
+  Future<void> _loadSurahIndex() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/quran.json');
+      final decoded = json.decode(raw);
+      final List list = decoded is Map && decoded['surahs'] is List
+          ? decoded['surahs'] as List
+          : (decoded is List ? decoded : const []);
+      final map = <int, Map<String, dynamic>>{};
+      for (final e in list) {
+        final s = Map<String, dynamic>.from(e as Map);
+        final id = (s['id'] as int?) ?? 0;
+        final ayahs = (s['ayahs'] as List?) ?? const [];
+        int start = 604;
+        int end = 1;
+        for (final a in ayahs) {
+          final p = ((a as Map)['page'] as int?) ?? 0;
+          if (p <= 0) continue;
+          if (p < start) start = p;
+          if (p > end) end = p;
+        }
+        if (start > end) {
+          start = 1;
+          end = 1;
+        }
+        map[id] = {
+          'id': id,
+          'name_latin': (s['name_latin'] ?? '').toString(),
+          'name_arabic': (s['name_arabic'] ?? '').toString(),
+          'startPage': start,
+          'endPage': end,
+          'totalVerses': (s['total_verses'] ?? ayahs.length) as int,
+        };
+      }
+      if (!mounted) return;
+      setState(() {
+        _surahIndex = map;
+        _surahIndexLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _surahIndexLoading = false);
+    }
   }
 
   Future<void> _load() async {
@@ -121,8 +170,21 @@ class _HomeScreenState extends State<HomeScreen> {
     await _load();
   }
 
-  void _openJuz(String label, int startPage, int endPage) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => QuranPageScreen(db: widget.db, startPage: startPage, endPage: endPage, label: label))).then((_) => _load());
+  void _openQuickSurah(Map<String, dynamic> surah) {
+    final startPage = (surah['startPage'] as int?) ?? 1;
+    final endPage = (surah['endPage'] as int?) ?? startPage;
+    final name = (surah['name_latin'] ?? 'Surah').toString();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuranPageScreen(
+          db: widget.db,
+          startPage: startPage,
+          endPage: endPage,
+          label: 'Surah $name',
+        ),
+      ),
+    ).then((_) => _load());
   }
 
   @override
@@ -265,14 +327,53 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const SizedBox(height: 16),
                             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                              const Text('Jadwal Juz (Navigasi Cepat)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                              Text('30 Juz • 604 Hal', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                              const Text('Navigasi Cepat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              TextButton(
+                                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())).then((_) => _load()),
+                                child: const Text('Atur'),
+                              ),
                             ]),
-                            const SizedBox(height: 8),
-                            _jadwalTile(title: 'Juz 1', subtitle: 'Al-Fatihah - Al-Baqarah • Hal 1 - 21', onTap: () => _openJuz('Juz 1', 1, 21)),
-                            _jadwalTile(title: 'Juz 2', subtitle: 'Al-Baqarah • Hal 22 - 41', onTap: () => _openJuz('Juz 2', 22, 41)),
-                            _jadwalTile(title: 'Juz 3', subtitle: 'Al-Baqarah - Ali Imran • Hal 42 - 61', onTap: () => _openJuz('Juz 3', 42, 61)),
-                            _jadwalTile(title: 'Juz 30', subtitle: 'An-Naba - An-Nas • Hal 582 - 604', onTap: () => _openJuz('Juz 30', 582, 604)),
+                            const SizedBox(height: 4),
+                            if (_surahIndexLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Center(child: CircularProgressIndicator()),
+                              )
+                            else
+                              Builder(
+                                builder: (context) {
+                                  final ids = SettingsService.instance.quickSurahIds;
+                                  if (ids.isEmpty) {
+                                    return Card(
+                                      child: ListTile(
+                                        leading: Icon(Icons.bolt_outlined, color: scheme.primary),
+                                        title: const Text('Belum ada surah cepat'),
+                                        subtitle: const Text('Atur di Pengaturan untuk menampilkan surah pilihan.'),
+                                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                                      ),
+                                    );
+                                  }
+                                  final selected = ids.map((id) => _surahIndex[id]).whereType<Map<String, dynamic>>().toList();
+                                  if (selected.isEmpty) {
+                                    return const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('Surah pilihan tidak ditemukan.')));
+                                  }
+                                  return Column(
+                                    children: selected.map((s) {
+                                      final name = (s['name_latin'] ?? '').toString();
+                                      final id = s['id'] as int;
+                                      final start = s['startPage'] as int;
+                                      final end = s['endPage'] as int;
+                                      final ayat = s['totalVerses'] as int;
+                                      final range = start == end ? 'Hal $start' : 'Hal $start - $end';
+                                      return _jadwalTile(
+                                        title: '$id. $name',
+                                        subtitle: '$range • $ayat ayat',
+                                        onTap: () => _openQuickSurah(s),
+                                      );
+                                    }).toList(),
+                                  );
+                                },
+                              ),
                             const SizedBox(height: 24),
                             Center(child: Text('Khatmilku • Semoga istiqomah', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))),
                             const SizedBox(height: 16),

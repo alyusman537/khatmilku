@@ -19,6 +19,8 @@ class SettingsService extends ChangeNotifier {
   // 'list' = daftar ayat (lama), 'page' = per halaman
   String readingMode = 'list';
 
+  List<int> quickSurahIds = [36, 18, 56, 67];
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     showTranslation = prefs.getBool('showTranslation') ?? true;
@@ -30,6 +32,10 @@ class SettingsService extends ChangeNotifier {
     translationFontSize = prefs.getDouble('translationFontSize') ?? 14;
     arabicFont = prefs.getString('arabicFont') ?? 'Amiri Quran';
     readingMode = prefs.getString('readingMode') ?? 'list';
+    final storedQuick = prefs.getStringList('quickSurahIds');
+    if (storedQuick != null) {
+      quickSurahIds = storedQuick.map((e) => int.tryParse(e)).whereType<int>().toList();
+    }
     notifyListeners();
   }
 
@@ -81,6 +87,15 @@ class SettingsService extends ChangeNotifier {
   Future<void> setReadingMode(String mode) async {
     readingMode = mode;
     (await SharedPreferences.getInstance()).setString('readingMode', mode);
+    notifyListeners();
+  }
+
+  Future<void> setQuickSurahIds(List<int> ids) async {
+    quickSurahIds = List<int>.from(ids);
+    (await SharedPreferences.getInstance()).setStringList(
+      'quickSurahIds',
+      quickSurahIds.map((e) => e.toString()).toList(),
+    );
     notifyListeners();
   }
 
