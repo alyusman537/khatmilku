@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'database/app_database.dart';
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/settings_service.dart';
 import 'theme/app_colors.dart';
 
@@ -107,7 +107,7 @@ class MyApp extends StatelessWidget {
             snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
           ),
           themeMode: SettingsService.instance.themeMode,
-          home: HomeScreen(db: db),
+          home: SplashScreen(db: db),
         );
       },
     );
