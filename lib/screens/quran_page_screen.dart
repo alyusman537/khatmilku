@@ -36,10 +36,14 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   Set<int> _bookmarkedPages = {};
   int? _lastReadPage;
 
+  bool get _isFreeMode => widget.sessionId == null && widget.startPage == widget.endPage;
+  int get _minPage => _isFreeMode ? 1 : widget.startPage;
+  int get _maxPage => _isFreeMode ? 604 : widget.endPage;
+
   @override
   void initState() {
     super.initState();
-    _currentPage = (widget.initialPage ?? widget.startPage).clamp(widget.startPage, widget.endPage);
+    _currentPage = (widget.initialPage ?? widget.startPage).clamp(_minPage, _maxPage);
     _pageController = PageController(initialPage: 0);
     _load();
   }
@@ -61,7 +65,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
       for (final a in (surah['ayahs'] as List)) {
         final ayah = Map<String, dynamic>.from(a as Map);
         final page = (ayah['page'] as int?) ?? 0;
-        if (page < widget.startPage || page > widget.endPage) continue;
+        if (page < _minPage || page > _maxPage) continue;
         grouped.putIfAbsent(page, () => []).add({
           'surahId': surahId,
           'surahName': surah['name_latin'],
@@ -76,6 +80,11 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
       }
     }
     final pages = grouped.keys.toList()..sort();
+    if (pages.isEmpty) {
+      for (int p = _minPage; p <= _maxPage; p++) {
+        pages.add(p);
+      }
+    }
     final allBookmarks = await widget.db.select(widget.db.bookmarks).get();
     final bookmarkedPages = <int>{};
     for (final b in allBookmarks) {
@@ -83,7 +92,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
     }
     await SettingsService.instance.loadLastRead();
     final lastReadPage = SettingsService.instance.lastReadPage > 0 ? SettingsService.instance.lastReadPage : null;
-    final initial = pages.contains(_currentPage) ? _currentPage : (pages.isNotEmpty ? pages.first : widget.startPage);
+    final initial = pages.contains(_currentPage) ? _currentPage : (pages.isNotEmpty ? pages.first : _minPage);
     final initialIndex = pages.indexOf(initial);
     if (!mounted) return;
     setState(() {
@@ -192,7 +201,7 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
-    final isPageMode = settings.readingMode == 'page';
+    final isPageMode = _isFreeMode || settings.readingMode == 'page';
     return Scaffold(
       appBar: AppBar(
         title: Text('${widget.label} • Hal $_currentPage'),
@@ -224,24 +233,27 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   }
 
   Widget _buildPageMode(SettingsService settings) {
-    return PageView.builder(
-      controller: _pageController,
-      itemCount: _pages.length,
-      onPageChanged: (i) => setState(() => _currentPage = _pages[i]),
-      itemBuilder: (context, index) {
-        final page = _pages[index];
-        final items = _pageItems[page] ?? const [];
-        final isLastPage = page == widget.endPage;
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _pageHeader(page, items),
-            ..._buildAyahCards(items, settings),
-            if (widget.sessionId != null && isLastPage) _sessionDoneButton(),
-            const SizedBox(height: 24),
-          ],
-        );
-      },
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: PageView.builder(
+        controller: _pageController,
+        itemCount: _pages.length,
+        onPageChanged: (i) => setState(() => _currentPage = _pages[i]),
+        itemBuilder: (context, index) {
+          final page = _pages[index];
+          final items = _pageItems[page] ?? const [];
+          final isLastPage = page == widget.endPage;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _pageHeader(page, items),
+              ..._buildAyahCards(items, settings),
+              if (widget.sessionId != null && isLastPage) _sessionDoneButton(),
+              const SizedBox(height: 24),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -386,10 +398,13 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
                   );
                 }
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: const Text('Alhamdulillah, sesi ini ditandai selesai!'), backgroundColor: Theme.of(context).colorScheme.primary),
+                final messenger = ScaffoldMessenger.of(context);
+                final scheme = Theme.of(context).colorScheme;
+                final navigator = Navigator.of(context);
+                messenger.showSnackBar(
+                  SnackBar(content: const Text('Alhamdulillah, sesi ini ditandai selesai!'), backgroundColor: scheme.primary),
                 );
-                Navigator.pop(context, true);
+                navigator.pop(true);
               },
               icon: const Icon(Icons.check_circle),
               label: Text(widget.sessionId != null ? 'Tandai Sesi Selesai' : 'Selesai'),
