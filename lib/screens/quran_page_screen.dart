@@ -233,27 +233,25 @@ class _QuranPageScreenState extends State<QuranPageScreen> {
   }
 
   Widget _buildPageMode(SettingsService settings) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: _pages.length,
-        onPageChanged: (i) => setState(() => _currentPage = _pages[i]),
-        itemBuilder: (context, index) {
-          final page = _pages[index];
-          final items = _pageItems[page] ?? const [];
-          final isLastPage = page == widget.endPage;
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _pageHeader(page, items),
-              ..._buildAyahCards(items, settings),
-              if (widget.sessionId != null && isLastPage) _sessionDoneButton(),
-              const SizedBox(height: 24),
-            ],
-          );
-        },
-      ),
+    return PageView.builder(
+      reverse: true,
+      controller: _pageController,
+      itemCount: _pages.length,
+      onPageChanged: (i) => setState(() => _currentPage = _pages[i]),
+      itemBuilder: (context, index) {
+        final page = _pages[index];
+        final items = _pageItems[page] ?? const [];
+        final isLastPage = page == widget.endPage;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _pageHeader(page, items),
+            ..._buildAyahCards(items, settings),
+            if (widget.sessionId != null && isLastPage) _sessionDoneButton(),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
     );
   }
 
