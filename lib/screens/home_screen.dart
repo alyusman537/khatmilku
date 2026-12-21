@@ -218,24 +218,52 @@ class _HomeScreenState extends State<HomeScreen> {
                 final p = _progress;
                 return Column(
                   children: [
-                    Container(
-                      width: double.infinity,
-                      color: scheme.primary,
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Assalamualaikum,', style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.82), fontSize: 14)),
-                        const SizedBox(height: 2),
-                        Text('Semangat Khatam!', style: TextStyle(color: scheme.onPrimary, fontSize: 24, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 10),
-                        Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', style: settings.arabicStyle(size: 20, height: 1.6, color: scheme.onPrimary)),
-                      ]),
-                    ),
                     Expanded(
                       child: RefreshIndicator(
                         onRefresh: _load,
                         child: ListView(
                           padding: const EdgeInsets.all(16),
                           children: [
+                      Container(
+  width: double.infinity,
+  decoration: BoxDecoration(
+    color: scheme.primary,
+    borderRadius: const BorderRadius.vertical(
+      bottom: Radius.circular(30),
+    ),
+  ),
+  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Assalamualaikum,',
+        style: TextStyle(
+          color: scheme.onPrimary.withValues(alpha: 0.82),
+          fontSize: 14,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        'Semangat Khatam!',
+        style: TextStyle(
+          color: scheme.onPrimary,
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+        style: settings.arabicStyle(
+          size: 20,
+          height: 1.6,
+          color: scheme.onPrimary,
+        ),
+      ),
+    ],
+  ),
+),
                       Row(children: [
                         Expanded(child: _menuCard(icon: Icons.menu_book, color: scheme.primary, label: "Baca Qur'an", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QuranReaderScreen(db: widget.db))))),
                         const SizedBox(width: 12),
